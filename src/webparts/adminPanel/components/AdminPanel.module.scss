@@ -1,0 +1,154 @@
+@import '~@fluentui/react/dist/sass/References.scss';
+
+.adminPanel {
+  overflow: hidden;
+  padding: 1em;
+  color: "[theme:bodyText, default: #323130]";
+  color: var(--bodyText);
+  &.teams {
+    font-family: $ms-font-family-fallbacks;
+  }
+}
+
+.welcome {
+  text-align: center;
+}
+
+.welcomeImage {
+  width: 100%;
+  max-width: 420px;
+}
+
+.links {
+  a {
+    text-decoration: none;
+    color: "[theme:link, default:#03787c]";
+    color: var(--link); // note: CSS Custom Properties support is limited to modern browsers only
+
+    &:hover {
+      text-decoration: underline;
+      color: "[theme:linkHovered, default: #014446]";
+      color: var(--linkHovered); // note: CSS Custom Properties support is limited to modern browsers only
+    }
+  }
+}
+
+/* Global sidebar styles to match the dashboard look used in the component
+   We use :global(...) so these classnames (ap-sidebar, ap-item, etc.) will
+   apply as written in the TSX (which currently uses raw className strings).
+*/
+:global(.ap-sidebar) {
+  width: 220px;
+  min-width: 220px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbf9ff 100%);
+  border-right: 1px solid #f0edf6;
+  padding: 20px 12px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(20,20,30,0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:global(.ap-sidebar .ap-section) {
+  padding: 4px 4px;
+}
+
+:global(.ap-sidebar .ap-item) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px;
+  color: #4e2fa8;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 150ms ease, transform 120ms ease, color 120ms ease;
+}
+
+:global(.ap-sidebar .ap-item .label) {
+  color: #3b2a63;
+  font-size: 14px;
+  opacity: 0.98;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+:global(.ap-sidebar .ap-item .icon) {
+  color: #6f4bd8;
+  font-size: 16px;
+  margin-left: 10px;
+  background: linear-gradient(180deg,#f8f6ff,#fbf7ff);
+  padding: 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  box-shadow: 0 1px 2px rgba(16,14,40,0.03) inset;
+}
+
+:global(.ap-sidebar .ap-item:hover) {
+  background: #f6f2ff;
+  transform: translateY(-1px);
+  color: #3b2a63;
+}
+
+:global(.ap-sidebar .ap-item.active) {
+  background: linear-gradient(90deg,#efe7ff,#f7f3ff);
+  color: #2b1d55;
+  box-shadow: 0 4px 14px rgba(75,40,140,0.08);
+}
+
+:global(.ap-sidebar .ap-typename) {
+  font-size: 12px;
+  padding: 8px 8px;
+  color: #6b5aa6;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 8px;
+}
+
+:global(.ap-sidebar .ap-link) {
+  display: block;
+  padding: 8px 10px;
+  color: #4a3b66;
+  text-decoration: none;
+  font-size: 12px;
+  border-radius: 6px;
+  margin: 4px 6px;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+:global(.ap-sidebar .ap-link:hover) {
+  background: #f7f4fb;
+  color: #382a5b;
+}
+
+:global(.ap-badge) {
+  background: #efe7ff;
+  color: #6b5aa6;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+:global(.ap-sidebar .ap-header) {
+  padding: 6px 10px;
+  color: #a78ee0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* compact responsive adjustments */
+@media (max-width: 768px) {
+  :global(.ap-sidebar) { display: none; }
+}

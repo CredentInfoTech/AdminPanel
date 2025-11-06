@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "admin-panel-cnt-client-side-solution",
+    "id": "ac0b2ca5-b776-4e20-87cb-fb64996b8950",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.20.0"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "AdminPanelCnt description"
+      },
+      "longDescription": {
+        "default": "AdminPanelCnt description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "admin-panel-cnt Feature",
+        "description": "The feature that activates elements of the admin-panel-cnt solution.",
+        "id": "7e98db52-0502-4907-9563-87d3454381f0",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/admin-panel-cnt.sppkg"
+  }
+}
