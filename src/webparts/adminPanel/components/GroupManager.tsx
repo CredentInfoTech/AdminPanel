@@ -26,7 +26,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
   groupDetail,
   onUserChanged,
 }) => {
-    // console.log(props, "Props in Group Manager");
+    console.log(props, "Props in Group Manager");
     // console.log(groupDetail, "Group Detail in Group Manager");
     
     
@@ -105,7 +105,7 @@ useEffect(() => {
     try {
       for (const user of selectedUsers) {
         await GM.addUserToGroup(groupName, user.loginName);
-        await GM.addUserToGroup(`${siteName} Member`, user.loginName);
+        await GM.addUserToGroup(`${siteName} Members`, user.loginName);
       }
       setSelectedUsers([]);
       await fetchUsers();
