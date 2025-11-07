@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "admin-panel-client-side-solution",
+    "id": "6a74fd6a-7e2c-429a-b9b8-d9922a4c6e6d",
+    "version": "1.0.0.4",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.20.0"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "AdminPanel description"
+      },
+      "longDescription": {
+        "default": "AdminPanel description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "admin-panel Feature",
+        "description": "The feature that activates elements of the admin-panel solution.",
+        "id": "b0788b16-b3f1-43de-9039-f6e2aba3ac79",
+        "version": "1.0.0.4"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/admin-panel.sppkg"
+  }
+}

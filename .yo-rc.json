@@ -1,0 +1,24 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "AdminPanel",
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "AdminPanel",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "18.17.1",
+    "sdksVersions": {
+      "@microsoft/microsoft-graph-client": "3.0.2",
+      "@microsoft/teams-js": "2.24.0"
+    },
+    "version": "1.20.0",
+    "libraryName": "admin-panel",
+    "libraryId": "6a74fd6a-7e2c-429a-b9b8-d9922a4c6e6d",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionShortDescription": "AdminPanel description",
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false
+  }
+}

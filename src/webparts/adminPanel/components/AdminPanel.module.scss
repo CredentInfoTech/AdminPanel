@@ -1,0 +1,251 @@
+@import '~@fluentui/react/dist/sass/References.scss';
+
+.adminPanel {
+  overflow: hidden;
+  padding: 0;
+  color: #000;
+  background: #f8f9fa;
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  
+  &.teams {
+    font-family: $ms-font-family-fallbacks;
+  }
+}
+
+// Enhanced DataGrid Header Styles
+.apListHeader {
+  background: linear-gradient(180deg, #0A5691 0%, #065280 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  letter-spacing: 0.3px !important;
+  border: none !important;
+  text-transform: uppercase;
+  padding: 16px !important;
+}
+
+// Cell Styles with Modern Colors
+.apListCellApp {
+  color: #0A5691 !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  padding: 16px !important;
+}
+
+.apListCellType {
+  color: #65B7E9 !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  padding: 16px !important;
+}
+
+.apListCellLabel {
+  color: #0A5691 !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  padding: 16px !important;
+}
+
+.apListCellDesc {
+  color: #666666 !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  padding: 16px !important;
+  line-height: 1.5;
+}
+
+.apListCellAction {
+  text-align: center !important;
+  padding: 16px !important;
+}
+
+// Welcome Section (if used)
+.welcome {
+  text-align: center;
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin: 20px 0;
+}
+
+.welcomeImage {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+// Link Styles
+.links {
+  a {
+    text-decoration: none;
+    color: #0A5691;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    border-bottom: 2px solid transparent;
+
+    &:hover {
+      color: #65B7E9;
+      border-bottom: 2px solid #65B7E9;
+    }
+
+    &:active {
+      color: #065280;
+    }
+  }
+}
+
+// Additional utility classes for enhanced design
+.card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  margin-bottom: 20px;
+  border: 1px solid #f0f0f0;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 8px 32px rgba(10, 86, 145, 0.15);
+    transform: translateY(-2px);
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  
+  &.primary {
+    background: rgba(10, 86, 145, 0.1);
+    color: #0A5691;
+  }
+  
+  &.secondary {
+    background: rgba(101, 183, 233, 0.1);
+    color: #65B7E9;
+  }
+  
+  &.success {
+    background: rgba(40, 167, 69, 0.1);
+    color: #28a745;
+  }
+  
+  &.warning {
+    background: rgba(255, 193, 7, 0.1);
+    color: #ffc107;
+  }
+  
+  &.danger {
+    background: rgba(220, 53, 69, 0.1);
+    color: #dc3545;
+  }
+}
+
+// Button variations
+.button {
+  padding: 10px 24px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  
+  &.primary {
+    background: linear-gradient(135deg, #0A5691 0%, #065280 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(10, 86, 145, 0.2);
+    
+    &:hover {
+      background: linear-gradient(135deg, #65B7E9 0%, #0A5691 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(10, 86, 145, 0.3);
+    }
+  }
+  
+  &.secondary {
+    background: #ffffff;
+    color: #0A5691;
+    border: 2px solid #0A5691;
+    
+    &:hover {
+      background: #0A5691;
+      color: #ffffff;
+    }
+  }
+  
+  &.outline {
+    background: transparent;
+    color: #0A5691;
+    border: 2px solid #0A5691;
+    
+    &:hover {
+      background: rgba(10, 86, 145, 0.05);
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .adminPanel {
+    padding: 10px;
+  }
+  
+  .card {
+    padding: 16px;
+  }
+  
+  .apListHeader {
+    font-size: 12px !important;
+    padding: 12px !important;
+  }
+  
+  .apListCellApp,
+  .apListCellType,
+  .apListCellLabel,
+  .apListCellDesc {
+    font-size: 13px !important;
+    padding: 12px !important;
+  }
+}
+
+// Animation keyframes
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fadeIn {
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.slideIn {
+  animation: slideIn 0.4s ease-out;
+}
