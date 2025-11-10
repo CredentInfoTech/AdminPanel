@@ -4,7 +4,7 @@
 /*eslint-disable @typescript-eslint/no-explicit-any */
 /*eslint-disable prefer-const */
 import * as React from "react";
-import styles from './AdminPanel.module.scss';
+// import styles from './AdminPanel.module.scss';
 import type { IAdminPanelProps } from "./IAdminPanelProps";
 import { useState, useEffect } from "react";
 import { sp } from "@pnp/sp";
@@ -15,17 +15,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare } from '@fortawesome/free-solid-svg-icons';
 
 export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
-  // Expose a refresh function to reload navigation data
   const [refreshFlag, setRefreshFlag] = useState<number>(0);
   const refreshPanel = () => setRefreshFlag(f => f + 1);
-  // Helper function to find app by name
+  
   const findApp = function(apps: NavApp[], name: string): NavApp | undefined {
     for (let i = 0; i < apps.length; i++) {
       if (apps[i].application === name) return apps[i];
     }
     return undefined;
   };
-  // Helper function to filter types by name
+  
   const filterTypes = function(types: NavType[], typeName: string): NavType[] {
     const result: NavType[] = [];
     for (let i = 0; i < types.length; i++) {
@@ -33,19 +32,18 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
     }
     return result;
   };
-  // console.log("AdminPanel props:", props);
-  // sample user/demo state removed; this panel focuses on lists
+
   const [selectedList, setSelectedList] = useState<any | null>(null);
   const masterList = "Master - Lists";
   const partnershipAdmin = "Jhpiego-Partnership-Admin";
   const partnershipSuperAdmin = "Jhpiego-Partnership-SuperAdmin";
   const fundingAdmin = "Jhpiego-Funding-Admin";
   const fundingSuperAdmin = "Jhpiego-Funding-SuperAdmin";
+  
   type NavItem = { label: string; value: string; meta?: any };
   type NavType = { typeName: string; items: NavItem[] };
   type NavApp = { application: string; types: NavType[] };
 
-  // data shown in the navbar after applying role-based filtering
   const [visibleNavData, setVisibleNavData] = useState<NavApp[]>([]);
   const [expandedApps, setExpandedApps] = useState<Record<string, boolean>>({});
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<{
@@ -54,82 +52,258 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [noAccess, setNoAccess] = useState<boolean>(false);
- 
 
   useEffect(() => {
-    // Inject Bootstrap CSS once so we can use Bootstrap classes quickly for the demo view
     const id = "adminpanel-bootstrap-css";
     if (!document.getElementById(id)) {
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
-      link.href =
-        "https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css";
+      link.href = "https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css";
       link.crossOrigin = "anonymous";
       document.head.appendChild(link);
     }
-    // Inject small sidebar stylesheet to match the compact purple design (visual only)
+    
     const styleId = "adminpanel-sidebar-css";
     if (!document.getElementById(styleId)) {
       const style = document.createElement("style");
       style.id = styleId;
       style.innerHTML = `
-  /* Sidebar container */
-  .ap-sidebar { width: 220px; min-width:220px; background: #fff; border-right: 1px solid #f0edf6; padding-top:18px; box-sizing: border-box; }
+        /* Modern Sidebar Design */
+        .ap-sidebar { 
+          width: 280px; 
+          min-width: 280px; 
+          background: linear-gradient(180deg, #0A5691 0%, #065280 100%); 
+          border-right: none;
+          padding: 24px 16px;
+          box-sizing: border-box;
+          box-shadow: 4px 0 24px rgba(10, 86, 145, 0.15);
+          border-radius: 0 30px;
+        }
 
-        /* Each top-level row */
-        .ap-sidebar .ap-item { display:flex; align-items:center; justify-content:space-between; padding:10px 10px; color:#6b5aa6; font-weight:600; font-size:13px; cursor: pointer; border-radius:8px; transition: background .12s, color .12s; }
-  .ap-sidebar .ap-item .label { color:#6b5aa6; opacity:0.97; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px; }
+        .ap-sidebar .ap-item { 
+          display: flex; 
+          align-items: center; 
+          justify-content: space-between; 
+          padding: 3px 16px; 
+          color: #ffffff; 
+          font-weight: 600; 
+          font-size: 14px; 
+          cursor: pointer; 
+          border-radius: 12px; 
+          transition: all 0.2s ease;
+          margin-bottom: 6px;
+          background: rgba(255, 255, 255, 0.08);
+        }
+        
+        .ap-sidebar .ap-item .label { 
+          color: #ffffff; 
+          font-size: 14px; 
+          white-space: nowrap; 
+          overflow: hidden; 
+          text-overflow: ellipsis; 
+          max-width: 160px;
+          font-weight: 600;
+        }
 
-        /* Small icon on the right inside a subtle rounded box */
-  .ap-sidebar .ap-item .icon { color:#7b59b7; font-size:16px; margin-left:8px; background:#fbf7ff; padding:8px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; }
+        .ap-sidebar .ap-item .icon { 
+          color: #ffffff; 
+          font-size: 18px; 
+          background: rgba(255, 255, 255, 0.15); 
+          padding: 8px; 
+          border-radius: 10px; 
+          display: inline-flex; 
+          align-items: center; 
+          justify-content: center; 
+          width: 38px; 
+          height: 38px;
+          font-weight: 700;
+        }
 
-        /* Hover and active states */
-        .ap-sidebar .ap-item:hover { background:#faf5ff; color:#4a2d8a; }
-        .ap-sidebar .ap-item.active { background:#efe7ff; color:#3b2a63; }
+        .ap-sidebar .ap-item:hover { 
+          background: rgba(255, 255, 255, 0.18);
+          transform: translateX(4px);
+        }
+        
+        .ap-sidebar .ap-item.active { 
+          background: rgba(101, 183, 233, 0.3);
+          box-shadow: 0 4px 12px rgba(101, 183, 233, 0.2);
+        }
 
-        .ap-sidebar .ap-section { margin-bottom:8px; }
-        .ap-sidebar .ap-sublist { background:transparent; padding-left:6px; }
+        .ap-sidebar .ap-section { 
+          margin-bottom: 20px; 
+        }
+        
+        .ap-sidebar .ap-sublist { 
+          background: transparent; 
+          padding-left: 12px;
+          margin-top: 8px;
+        }
 
-        /* Type row inside expanded app */
-        .ap-sidebar .ap-typename { font-size:12px; padding:8px 8px; color:#6b5aa6; font-weight:700; display:flex; justify-content:space-between; align-items:center; border-radius:6px; }
-        .ap-sidebar .ap-typename:hover { background:#fbf7ff; }
+        .ap-sidebar .ap-typename { 
+          font-size: 13px; 
+          padding: 10px 14px; 
+          color: #ffffff; 
+          font-weight: 600; 
+          display: flex; 
+          justify-content: space-between; 
+          align-items: center; 
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.06);
+          margin-bottom: 4px;
+          transition: all 0.2s ease;
+        }
+        
+        .ap-sidebar .ap-typename:hover { 
+          background: rgba(255, 255, 255, 0.12);
+          transform: translateX(2px);
+        }
 
-        /* Links for Titles/Labels */
-        .ap-sidebar a.ap-link { display:block; padding:6px 10px; color:#4a3b66; text-decoration:none; font-size:12px; border-radius:6px; margin:4px 6px; }
-        .ap-sidebar a.ap-link:hover { background:#f7f4fb; color:#3b2a63; }
+        .ap-sidebar a.ap-link { 
+          display: block; 
+          padding: 8px 14px; 
+          color: rgba(255, 255, 255, 0.85); 
+          text-decoration: none; 
+          font-size: 13px; 
+          border-radius: 8px; 
+          margin: 3px 8px;
+          transition: all 0.2s ease;
+        }
+        
+        .ap-sidebar a.ap-link:hover { 
+          background: rgba(255, 255, 255, 0.1); 
+          color: #ffffff;
+          transform: translateX(2px);
+        }
 
-        .ap-badge { background:#efe7ff; color:#6b5aa6; padding:6px 8px; border-radius:8px; font-size:12px; }
+        .ap-badge { 
+          background: rgba(101, 183, 233, 0.3); 
+          color: #ffffff; 
+          padding: 6px 12px; 
+          border-radius: 10px; 
+          font-size: 12px;
+          font-weight: 700;
+        }
 
-        /* Small helper for the navigation header */
-        .ap-sidebar .ap-header { padding:6px 10px; color:#b89be6; font-size:12px; font-weight:700; }
-        /* Dashboard metric cards */
-        .ap-metrics { display:flex; gap:16px; margin-bottom:18px; }
-        .ap-metric { flex:1; background:#fff; border-radius:8px; padding:18px; box-shadow:0 1px 2px rgba(0,0,0,0.04); border:1px solid #f0edf6; }
-        .ap-metric .value { font-size:20px; font-weight:800; color:#222; }
-        .ap-metric .label { font-size:12px; color:#7b7b7b; margin-top:6px; }
-        .ap-metric .delta { float:right; font-size:12px; padding:6px 8px; border-radius:8px; background:#eef7ff; color:#2a76d6; font-weight:700; }
+        .ap-sidebar .ap-header { 
+          padding: 8px 16px; 
+          color: rgba(255, 255, 255, 0.6); 
+          font-size: 11px; 
+          font-weight: 700;
+          letter-spacing: 1.2px;
+          text-transform: uppercase;
+          margin-bottom: 8px;
+        }
 
-        /* Charts layout */
-        .ap-charts { display:flex; gap:18px; margin-bottom:18px; }
-        .ap-chart-large { flex:2; background:#fff; border-radius:8px; padding:18px; border:1px solid #f0edf6; }
-        .ap-chart-side { flex:1; background:#fff; border-radius:8px; padding:18px; border:1px solid #f0edf6; }
-        .ap-chart-title { font-size:14px; font-weight:700; color:#333; margin-bottom:8px; }
-        /* Simple area-chart placeholder styles */
-        .ap-area { height:220px; background:linear-gradient(180deg, rgba(90,150,255,0.12), rgba(90,150,255,0.02)); border-radius:6px; position:relative; overflow:hidden; }
-        .ap-area svg { position:absolute; inset:0; width:100%; height:100%; }
-        .ap-barlist { display:flex; align-items:flex-end; gap:8px; height:160px; }
-        .ap-bar { width:18%; background:#6be3ce; border-radius:6px 6px 3px 3px; }
-        .ap-weekdays { display:flex; justify-content:space-between; font-size:11px; color:#999; margin-top:8px; }
+        /* Dashboard Section */
+        .ap-dashboard-header {
+          background: linear-gradient(135deg, #0A5691 0%, #65B7E9 100%);
+          border-radius: 20px;
+          padding: 15px;
+          margin-bottom: 32px;
+          box-shadow: 0 8px 32px rgba(10, 86, 145, 0.2);
+          border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .ap-content-card {
+          background: #ffffff;
+          border-radius: 16px;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+          padding: 28px;
+          margin-bottom: 24px;
+          border: 1px solid #f0f0f0;
+          // height: 80vh;
+        }
+
+        /* DataGrid Enhancements */
+        .MuiDataGrid-root {
+          border: none !important;
+          font-family: 'Segoe UI', Roboto, Arial, sans-serif !important;
+        }
+
+        .MuiDataGrid-root .MuiDataGrid-columnHeader {
+          background: linear-gradient(180deg, #0A5691 0%, #065280 100%) !important;
+          color: #ffffff !important;
+          font-weight: 700 !important;
+          font-size: 14px !important;
+          letter-spacing: 0.3px !important;
+          border: none !important;
+        }
+
+        .MuiDataGrid-root .MuiDataGrid-columnSeparator {
+          display: none !important;
+        }
+
+        .MuiDataGrid-root .MuiDataGrid-cell {
+          border-bottom: 1px solid #f0f0f0 !important;
+          padding: 16px !important;
+        }
+
+        .MuiDataGrid-root .MuiDataGrid-row {
+          transition: all 0.2s ease !important;
+        }
+
+        .MuiDataGrid-root .MuiDataGrid-row:hover {
+          background: rgba(101, 183, 233, 0.08) !important;
+          transform: scale(1.01);
+          box-shadow: 0 2px 12px rgba(10, 86, 145, 0.1);
+        }
+
+        /* Loading Spinner */
+        .ap-loading-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          min-height: 60vh;
+        }
+
+        .ap-spinner {
+          width: 80px;
+          height: 80px;
+          border: 6px solid #f0f0f0;
+          border-top: 6px solid #0A5691;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        /* Button Styles */
+        .ap-btn-primary {
+          background: linear-gradient(135deg, #0A5691 0%, #065280 100%);
+          color: #ffffff;
+          border: none;
+          border-radius: 10px;
+          padding: 10px 24px;
+          font-weight: 700;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 12px rgba(10, 86, 145, 0.2);
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ap-btn-primary:hover {
+          background: linear-gradient(135deg, #65B7E9 0%, #0A5691 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(10, 86, 145, 0.3);
+        }
+
+        .ap-btn-primary:active {
+          transform: translateY(0);
+        }
       `;
       document.head.appendChild(style);
     }
   }, []);
 
-  // no local demo user pagination in the lists view
-
   React.useEffect(() => {
-    // Fetch the current user's groups first so we can show No Access immediately
     const load = async () => {
       setLoading(true);
       setNoAccess(false);
@@ -138,7 +312,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
       try {
         const groups: any[] = await sp.web.currentUser.groups.get();
         groupTitles = (groups || []).map((g) => (g.Title || "").toString());
-        // If user is not in any group, show No Access immediately
+        
         if (!groupTitles || groupTitles.length === 0) {
           setVisibleNavData([]);
           setExpandedApps({});
@@ -147,13 +321,14 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           setLoading(false);
           return;
         }
-        // Quick role check: if user is not in any of the admin groups, show No Access
+        
         const has = (name: string) => groupTitles!.some((t) => t === name);
         const hasAnyRole =
           has(partnershipSuperAdmin) ||
           has(partnershipAdmin) ||
           has(fundingSuperAdmin) ||
           has(fundingAdmin);
+          
         if (!hasAnyRole) {
           setVisibleNavData([]);
           setExpandedApps({});
@@ -163,12 +338,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           return;
         }
       } catch (gErr) {
-        // If group fetch fails, continue and fall back to showing nav if possible
         console.warn("Could not fetch user groups up-front, will fetch nav and fall back", gErr);
         groupTitles = undefined;
       }
 
-      // At this point user appears to have access (or we couldn't fetch groups). Fetch master list data.
       try {
         const masterData: any[] = await sp.web.lists
           .getByTitle(masterList)
@@ -177,7 +350,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           )
           .get();
 
-        // Group by Application -> Types -> items (capture item meta)
         const appMap: Record<string, Record<string, NavItem[]>> = {};
         masterData.forEach((item: any) => {
           const app = (item.Application || "Other").toString();
@@ -198,7 +370,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           if (!appMap[app]) appMap[app] = {};
           if (!appMap[app][type]) appMap[app][type] = [];
 
-          // keep unique by value
           if (!appMap[app][type].some((i) => i.value === value)) {
             appMap[app][type].push({ label: label || value, value, meta });
           }
@@ -212,7 +383,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           })),
         }));
 
-        // Ensure a static Partnership -> List -> TypeOfRelationship entry exists
         const partnershipAppName = "Partnership";
         const partnershipType = "List";
         const partnershipValue = "TypeOfRelationship";
@@ -288,22 +458,15 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           }
         }
 
-        // If we couldn't retrieve groups earlier, just show the full nav
         if (!groupTitles) {
           setVisibleNavData(navWithPartnership);
           setLoading(false);
         } else {
-
-          // Helper to check group membership
           const has = (name: string) => groupTitles!.some((t) => t === name);
           const filtered: NavApp[] = [];
           const expandedInitial: Record<string, boolean> = {};
           let autoSelectedType: { application: string; typeName: string } | null = null;
 
-
-
-
-          // Helper to add unique applications and types
           const addUniqueApp = (appObj: NavApp) => {
             let exists = false;
             let existingApp: NavApp | undefined = undefined;
@@ -333,7 +496,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           };
 
-          // Partnership SuperAdmin: show all Partnership types/details
           if (has(partnershipSuperAdmin)) {
             const app = findApp(navWithPartnership, "Partnership");
             if (app) {
@@ -345,7 +507,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
-          // Funding SuperAdmin: show all Funding types/details
           if (has(fundingSuperAdmin)) {
             const app = findApp(navWithPartnership, "Funding");
             if (app) {
@@ -357,7 +518,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
-          // Partnership Admin: show only Partnership types list
           if (has(partnershipAdmin) && !has(partnershipSuperAdmin)) {
             const app = findApp(navWithPartnership, "Partnership");
             if (app) {
@@ -372,7 +532,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
-          // Funding Admin: show only Funding types list
           if (has(fundingAdmin) && !has(fundingSuperAdmin)) {
             const app = findApp(navWithPartnership, "Funding");
             if (app) {
@@ -387,10 +546,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
-          // If user is in both Partnership and Funding SuperAdmin, show all for both
-          // Already handled above by pushing both apps if both roles exist
-
-          // If user is in both Partnership and Funding Admin, show both lists
           if (has(partnershipAdmin) && has(fundingAdmin) && !has(partnershipSuperAdmin) && !has(fundingSuperAdmin)) {
             const partnershipApp = findApp(navWithPartnership, "Partnership");
             const fundingApp = findApp(navWithPartnership, "Funding");
@@ -416,7 +571,6 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
-          // Add fallback: if user is not in any relevant group, show nothing
           if (filtered.length === 0) {
             setVisibleNavData([]);
             setExpandedApps({});
@@ -429,47 +583,39 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           setLoading(false);
         }
 
-        // initialize expanded state (collapsed by default)
+        // By default, all Application collapses are closed
         const expanded: Record<string, boolean> = {};
-        navWithPartnership.forEach((n) => (expanded[n.application] = false));
-        setExpandedApps((prev) => ({ ...expanded, ...prev }));
+        navWithPartnership.forEach((n) => {
+          expanded[n.application] = false;
+        });
+        setExpandedApps(expanded);
       } catch (error) {
         console.error("Error fetching master data", error);
         setLoading(false);
       }
     };
 
-    load(); // Fetch navigation data when component mounts or refreshFlag changes
+    load();
   }, [refreshFlag]);
 
   const toggleApp = (name: string) => {
     setExpandedApps((prev) => ({ ...prev, [name]: !prev[name] }));
   };
 
-  // Always set the type filter and refresh grid when a Type is clicked
   const toggleType = (app: string, typeName: string) => {
-    // const key = `${app}::${typeName}`;
-    // setExpandedTypes((prev) => ({ ...prev, [key]: !prev[key] }));
-    setSelectedTypeFilter({ application: app, typeName });
+  setSelectedTypeFilter({ application: app, typeName });
+  setSelectedList(null); // Clear selectedList so ListDataGrid/GroupManager closes and new type is shown
   };
 
-  // If user has no required admin role, show only a No Access page and render nothing else
   if (!loading && noAccess) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "80vh",
-          fontFamily: "Segoe UI, Roboto, Arial",
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div style={{ color: "red", fontWeight: 800, fontSize: 28 }}>
-            No Access
+      <div className="ap-loading-container">
+        <div style={{ textAlign: "center", padding: "40px", background: "#fff", borderRadius: "16px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)" }}>
+          <div style={{ fontSize: "64px", marginBottom: "20px" }}>🔒</div>
+          <div style={{ color: "#0A5691", fontWeight: 800, fontSize: 32, marginBottom: 12 }}>
+            Access Denied
           </div>
-          <div style={{ marginTop: 12, color: "#666" }}>
+          <div style={{ color: "#666", fontSize: 16 }}>
             You do not have permission to access this page.
           </div>
         </div>
@@ -478,163 +624,79 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   }
 
   return (
-    <div
-      className="d-flex"
-      style={{ minHeight: "80vh", width:"95vw", fontFamily: "Segoe UI, Roboto, Arial" }}
-    >
-      {/* Sidebar (compact visual redesign only) */}
+    <div className="d-flex" style={{ minHeight: "100vh", width: "100%", fontFamily: "Segoe UI, Roboto, Arial", background: "#f8f9fa" ,borderRadius:"15px"}}>
       <aside className="ap-sidebar">
-        <div style={{ padding: "0 6px" }}>
-          {/* Show currently selected list inside the navigation bar (moved from header) */}
-
-          <div className="ap-section">
-            <div
-              className="ap-item"
-              style={{ paddingTop: 6, paddingBottom: 6 }}
-            >
-              <span className="label">Dashboard</span>
-              <span className="icon">🏠</span>
-            </div>
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginBottom: 4, display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ fontSize: 28 }}>📊</span>
+            Admin Panel
           </div>
+          {/* <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", fontWeight: 500 }}>
+            Manage your applications
+          </div> */}
+        </div>
 
-          <div className="ap-section">
-            <div
-              style={{ padding: "6px 10px", color: "#b8a7e6", fontSize: 12 }}
-            >
-              APPLICATIONS
+        <div className="ap-section">
+          <div className="ap-header">APPLICATIONS</div>
+          {visibleNavData.length === 0 && (
+            <div style={{ padding: "12px 16px", color: "rgba(255,255,255,0.6)", fontSize: 13 }}>
+              Loading applications...
             </div>
-            {visibleNavData.length === 0 && (
-              <div style={{ padding: "8px 12px", color: "#999" }}>
-                Loading...
+          )}
+          {visibleNavData.map((app) => (
+            <div key={app.application}>
+              <div
+                className="ap-item"
+                onClick={() => toggleApp(app.application)}
+                style={{ cursor: "pointer" }}
+              >
+                <span className="label" title={app.application}>
+                  {app.application}
+                </span>
+                <span className="icon">
+                  {expandedApps[app.application] ? "−" : "＋"}
+                </span>
               </div>
-            )}
-            {visibleNavData.map((app) => (
-              <div key={app.application}>
-                <div
-                  className="ap-item"
-                  onClick={() => toggleApp(app.application)}
-                  style={{ cursor: "pointer", borderRadius: 6 }}
-                >
-                  <span className="label" title={app.application}>
-                    {app.application}
-                  </span>
-                  <span className="icon">
-                    {expandedApps[app.application] ? "−" : "＋"}
-                  </span>
+
+              {expandedApps[app.application] && (
+                <div className="ap-sublist">
+                  {app.types.map((t) => (
+                    <div key={t.typeName}>
+                      <div
+                        className="ap-typename"
+                        onClick={() => toggleType(app.application, t.typeName)}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+                          {t.typeName}
+                        </span>
+                        <span style={{ marginLeft: 8, fontSize: 11, opacity: 0.7 }}>
+                          {t.items.length}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-
-                {expandedApps[app.application] && (
-                  <div className="ap-sublist">
-                    {app.types.map((t) => {
-                      const typeKey = `${app.application}::${t.typeName}`;
-                      return (
-                        <div key={t.typeName}>
-                          <div
-                            className="ap-typename"
-                            onClick={() =>
-                              toggleType(app.application, t.typeName)
-                            }
-                            style={{ cursor: "pointer" }}
-                          >
-                            <span
-                              style={{
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                                maxWidth: 86,
-                              }}
-                              onClick={(e) => {
-                                console.log(
-                                  "Clicked collapse type for",
-                                  typeKey
-                                );
-
-                                e.preventDefault(); // prevents parent click (like toggling type)
-                                setSelectedList(null); // clear selected list/grid
-                              }}
-                            >
-                              {t.typeName}
-                            </span>
-                          </div>
-                          {/* 
-                          {expandedTypes[typeKey] && (
-                            <div>
-                               {t.items.map((it) => (
-                                <a
-                                  key={it.value}
-                                  className="ap-link"
-                                  href="#"
-                                  title={it.label || it.value}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    // Pass full item (including meta) to selectedList
-                                    setSelectedList(it);
-                                  }}
-                                >
-                                  {it.label || it.value} {it.value ? `(${it.value})` : ''}
-                                </a>
-                              ))}
-                            </div>
-                          )} */}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+              )}
+            </div>
+          ))}
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-fill p-4">
-        {/* Loader and access logic */}
-        {/* Loader and access logic */}
+      <main className="flex-fill" style={{ padding: "0px 15px", overflowY: "auto" }}>
         {loading ? (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              marginTop: 100,
-            }}
-          >
-            <div
-              className="spinner-border text-primary"
-              style={{ width: 70, height: 70, borderWidth: 8 }}
-              role="status"
-            >
-              <span className="sr-only">Loading...</span>
-            </div>
-            <div
-              style={{
-                marginTop: 24,
-                fontSize: 20,
-                color: "#6b5aa6",
-                fontWeight: 600,
-              }}
-            >
+          <div className="ap-loading-container">
+            <div className="ap-spinner"/>
+            <div style={{ marginTop: 24, fontSize: 18, color: "#0A5691", fontWeight: 600 }}>
               Loading, please wait...
             </div>
           </div>
         ) : noAccess ? (
-          <div
-            style={{
-              color: "red",
-              fontWeight: 600,
-              fontSize: 22,
-              textAlign: "center",
-              marginTop: 80,
-            }}
-          >
+          <div style={{ color: "red", fontWeight: 600, fontSize: 22, textAlign: "center", marginTop: 80 }}>
             No Access
           </div>
         ) : selectedList ? (
-          // If selectedList is a Group type, show GroupManager
-          selectedList.meta &&
-          (selectedList.meta.Types === "Group" ||
-            selectedList.meta.Type === "Group") ? (
+          selectedList.meta && (selectedList.meta.Types === "Group" || selectedList.meta.Type === "Group") ? (
             <GroupManager
               props={props}
               groupName={selectedList.value}
@@ -649,77 +711,40 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             />
           )
         ) : (
-          // Remove fragment, just return the redesigned section directly
-          // This fixes the JSX fragment/closing tag errors
-          <div
-            style={{
-              background: "linear-gradient(135deg, #fff 0%, #65B7E9 100%)",
-              borderRadius: 20,
-              boxShadow: "0 6px 32px 0 rgba(10,86,145,0.10)",
-              padding: "2vw 2vw 1.5vw 2vw",
-              marginBottom: '3vw',
-              border: "1.5px solid #0A5691",
-              maxWidth: '96vw',
-              minWidth: 320,
-              width: '100%',
-              marginLeft: "auto",
-              marginRight: "auto",
-              minHeight: '40vh',
-              height: 'auto',
-            }}
-          >
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div className="d-flex align-items-center mb-4" style={{ width: '100%', maxWidth: 1100, margin: '0 auto', paddingRight: 0 }}>
-                  <span style={{
-                    background: "#0A5691",
-                    color: "#fff",
-                    borderRadius: 12,
-                    padding: "12px 18px",
-                    fontWeight: 700,
-                    fontSize: 26,
-                    letterSpacing: 0.5,
-                    boxShadow: "0 2px 12px 0 rgba(10,86,145,0.10)"
-                  }}>📋</span>
-                  <h2 style={{ margin: 0, color: "#0A5691", fontWeight: 900, fontSize: '2.2vw', letterSpacing: 0.2, textShadow: "0 2px 8px #65B7E930", wordBreak: 'break-word', flex: 1, paddingLeft: 16 }}>
-                    {selectedTypeFilter ? (
-                      <>
-                        {selectedTypeFilter.typeName} 
-                        <span style={{ fontWeight: 400, fontSize: '1.1vw', marginLeft: 12, color: '#65B7E9' }}>
-                          {/* ({selectedTypeFilter.application}) */}
-                        </span>
-                      </>
-                    ) : (
-                      'Manage Lists'
-                    )}
-                  </h2>
+          <div>
+            <div className="ap-dashboard-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 16 }}>
+                <span style={{ fontSize: 48 }}>📋</span>
+                <div>
+                  <h1 style={{ margin: 0, color: "#ffffff", fontWeight: 900, fontSize: 36, textShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
+                    {selectedTypeFilter ? selectedTypeFilter.typeName : 'Manage Lists'}
+                  </h1>
+                  {selectedTypeFilter && (
+                    <div style={{ color: "rgba(255,255,255,0.9)", fontSize: 16, marginTop: 8, fontWeight: 500 }}>
+                      {selectedTypeFilter.application} Application
+                    </div>
+                  )}
                 </div>
               </div>
+              <div style={{ color: "rgba(255,255,255,0.95)", fontSize: 15, lineHeight: 1.6 }}>
+                {selectedTypeFilter ? (
+                  <>
+                    Viewing all <strong>{selectedTypeFilter.typeName}</strong> items. Click <strong>Edit</strong> to modify any list.
+                  </>
+                ) : (
+                  <>
+                    View and manage all available lists across your applications. Click <strong>Edit</strong> to modify a list.
+                  </>
+                )}
+              </div>
             </div>
-            <div style={{ marginBottom: '1.2vw', color: "#7b7b7b", fontSize: '1vw', fontWeight: 500 }}>
-              {selectedTypeFilter ? (
-                <>
-                  <span style={{ color: '#0A5691', fontWeight: 700, fontSize: '1.1vw' }}>
-                    Showing all <b>{selectedTypeFilter.typeName}</b>.
-                  </span>
-                  <span style={{ color: '#000', fontWeight: 400, fontSize: '1vw', marginLeft: 8 }}>
-                    Click <b>Edit</b> to modify a list.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span style={{ color: '#0A5691', fontWeight: 700, fontSize: '1.1vw' }}>View and manage all available lists.</span>
-                  <span style={{ color: '#000', fontWeight: 400, fontSize: '1vw', marginLeft: 8 }}>Click <b>Edit</b> to modify a list.</span>
-                </>
-              )}
-            </div>
+
             {visibleNavData && visibleNavData.length > 0 ? (
               (() => {
                 const rows: any[] = [];
                 visibleNavData.forEach((app) => {
                   app.types.forEach((t) => {
                     t.items.forEach((it) => {
-                      // respect selectedTypeFilter if present
                       if (selectedTypeFilter) {
                         if (
                           selectedTypeFilter.application !== app.application ||
@@ -730,6 +755,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                       rows.push({
                         id: `${app.application}::${t.typeName}::${it.value}`,
                         application: app.application,
+                        description: it.meta?.Description || "", 
                         typeName: t.typeName,
                         label: it.label || it.value,
                         value: it.value,
@@ -740,124 +766,78 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                 });
 
                 const listCols: GridColDef[] = [
-                  // use minWidth and maxWidth to prevent uncontrolled expansion
-                  { field: "label", headerName: "Name", minWidth: 220, maxWidth: 420, headerClassName: styles.apListHeader, cellClassName: styles.apListCellLabel },
-                  {
-                    field: "description",
-                    headerName: "Description",
-                    minWidth: 280,
-                    maxWidth: 720,
-                    headerClassName: styles.apListHeader,
-                    cellClassName: styles.apListCellDesc,
-                    valueGetter: (params: any) => params.row.meta?.Description || "",
-                  },
-                  {
-                    field: "__actions",
-                    headerName: "Actions",
-                    width: 130,
-                    minWidth: 120,
-                    sortable: false,
-                    filterable: false,
-                    headerClassName: styles.apListHeader,
-                    cellClassName: styles.apListCellAction,
-                    renderCell: (params: any) => {
-                       return (
-                         <div style={{ display: "flex", gap: 8 }}>
-                           <button
-                             className="btn btn-sm"
-                             style={{
-                               fontWeight: 700,
-                               borderRadius: 7,
-                               fontSize: 16,
-                               background: '#0A5691',
-                               color: '#fff',
-                               border: 'none',
-                               boxShadow: '0 1px 4px #0A569120',
-                               padding: '6px 18px',
-                               transition: 'background 0.2s',
-                               display: 'inline-flex',
-                               alignItems: 'center',
-                             }}
-                             onClick={(e) => {
-                               e.stopPropagation();
-                               const row = params.row;
-                               setSelectedList({
-                                 label: row.label,
-                                 value: row.value,
-                                 meta: row.meta,
-                               });
-                             }}
-                             title="Edit"
-                             onMouseOver={e => (e.currentTarget.style.background = '#65B7E9')}
-                             onMouseOut={e => (e.currentTarget.style.background = '#0A5691')}
-                           >
-                             <FontAwesomeIcon icon={faPenToSquare} style={{color: 'inherit' }} />
-                           </button>
-                         </div>
-                       );
-                     },
-                  },
-                ];
+  { 
+    field: "label", 
+    headerName: "Name", 
+    flex: 1,
+    minWidth: 180,
+    renderCell: (params: any) => (
+      <div style={{ color: "#666", fontSize: 14 }}>
+        {params.value}
+      </div>
+    )
+  },
+  {
+    field: "description",
+    headerName: "Description",
+    flex: 2,
+    minWidth: 260,
+    renderCell: (params: any) => (
+      <div style={{ color: "#888", fontSize: 13 }}>
+        {params.value || <span style={{ color: "#bbb" }}>No description</span>}
+      </div>
+    )
+  },
+  {
+    field: "__actions",
+    headerName: "Actions",
+    width: 130,
+    sortable: false,
+    filterable: false,
+    renderCell: (params: any) => (
+      <button
+        className="ap-btn-primary"
+        onClick={(e) => {
+          e.stopPropagation();
+          const row = params.row;
+          setSelectedList({
+            label: row.label,
+            value: row.value,
+            meta: row.meta,
+          });
+        }}
+        title="Edit this list"
+      >
+        <FontAwesomeIcon icon={faPenToSquare} />
+        Edit
+      </button>
+    ),
+  },
+];
 
                 return (
-                  <div style={{ height: 540, width: "100%", maxWidth: 1100, minWidth: 320, margin: '0 auto', background: "#fff", borderRadius: 14, boxShadow: "0 2px 16px 0 #0A569120", padding: 22, paddingRight: 22, boxSizing: 'border-box' }}>
-                    <style>{`
-                      .ap-list-header {
-                        background: #0A5691 !important;
-                        color: #fff !important;
-                        font-weight: 800;
-                        font-size: 16px;
-                        letter-spacing: 0.5px;
-                        border-bottom: 2px solid #65B7E9;
-                      }
-                      .ap-list-cell-app {
-                        color: #0A5691 !important;
-                        font-weight: 700;
-                        font-size: 15px;
-                      }
-                      .ap-list-cell-type {
-                        color: #65B7E9 !important;
-                        font-weight: 700;
-                        font-size: 15px;
-                      }
-                      .ap-list-cell-label {
-                        color: #000 !important;
-                        font-weight: 700;
-                        font-size: 15px;
-                      }
-                      .ap-list-cell-desc {
-                        color: #0A5691 !important;
-                        font-size: 14px;
-                        font-weight: 400;
-                      }
-                      .ap-list-cell-action {
-                        text-align: center;
-                      }
-                      .MuiDataGrid-root .MuiDataGrid-cell {
-                        font-size: 15px;
-                        padding-top: 12px;
-                        padding-bottom: 12px;
-                        border-bottom: 1px solid #65B7E930;
-                      }
-                      .MuiDataGrid-root .MuiDataGrid-row {
-                        border-radius: 10px;
-                        transition: background 0.2s;
-                      }
-                      .MuiDataGrid-root .MuiDataGrid-row:hover {
-                        background: #65B7E920;
-                      }
-                    `}</style>
+                  <div className="ap-content-card">
                     <DataGrid
                       rows={rows}
                       columns={listCols}
-                      // fill the fixed container height (container is 540px tall)
-                      style={{ height: '100%' }}
-                      disableColumnMenu
-                      density="standard"
+                      autoHeight
+                      // disableColumnMenu
+                        disableColumnMenu={false}
+
+                      disableRowSelectionOnClick
+                      pageSizeOptions={[10, 25, 50, 100]}
+                      initialState={{
+                        pagination: {
+                          paginationModel: { pageSize: 10 },
+                        },
+                      }}
                       sx={{
-                        // ensure some right spacing in the virtual scroller on large screens
                         '& .MuiDataGrid-virtualScroller': {
-                          pr: '2.5rem',
+                          minHeight: '280px',
+                        },
+                        '& .MuiDataGrid-footerContainer': {
+                          borderTop: '2px solid #f0f0f0',
+                          background: '#fafafa',
                         },
                       }}
                     />
@@ -865,15 +845,20 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                 );
               })()
             ) : (
-              <div style={{ color: "#b89be6", fontWeight: 600, fontSize: 20, textAlign: "center", padding: 40 }}>Loading lists...</div>
+              <div className="ap-content-card" style={{ textAlign: "center", padding: 60 }}>
+                <div style={{ fontSize: 48, marginBottom: 20 }}>📦</div>
+                <div style={{ color: "#0A5691", fontWeight: 700, fontSize: 20, marginBottom: 12 }}>
+                  No Lists Available
+                </div>
+                <div style={{ color: "#666", fontSize: 15 }}>
+                  There are no lists to display at the moment.
+                </div>
+              </div>
             )}
           </div>
         )}
-
-        
       </main>
     </div>
   );
 }
-
 export default AdminPanel;

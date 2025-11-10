@@ -12,6 +12,8 @@ import '@pnp/sp/lists';
 import '@pnp/sp/items';
 import '@pnp/sp/fields';
 import { sp } from '@pnp/sp/presets/all';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus, faTimes, faSave, faDatabase } from '@fortawesome/free-solid-svg-icons';
 
 export interface IListDataGridProps {
   props: any;
@@ -20,7 +22,6 @@ export interface IListDataGridProps {
 }
 
 export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, listDetails }) => {
-//   console.log('ListDataGrid props:', props, 'listName:', listName, 'listDetails:', listDetails);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<any[] | null>(null);
@@ -29,7 +30,354 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
   const [showAdd, setShowAdd] = useState<boolean>(false);
   const [newItemValues, setNewItemValues] = useState<Record<string, any>>({});
 
-  // Helper: parse comma-separated Columns string into array for select
+  // Inject enhanced styles
+  useEffect(() => {
+    const styleId = "listdatagrid-enhanced-css";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.innerHTML = `
+        /* Enhanced ListDataGrid Styles */
+        .ldg-container {
+          background: #ffffff;
+          border-radius: 16px;
+          box-shadow: 0 4px 24px rgba(10, 86, 145, 0.12);
+          padding: 28px;
+          border: 1px solid #e8f4f8;
+        }
+
+        .ldg-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 24px;
+          padding-bottom: 20px;
+          border-bottom: 2px solid #e8f4f8;
+        }
+
+        .ldg-title {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .ldg-title-icon {
+          width: 44px;
+          height: 44px;
+          background: linear-gradient(135deg, #0A5691 0%, #65B7E9 100%);
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #ffffff;
+          font-size: 20px;
+          box-shadow: 0 4px 12px rgba(10, 86, 145, 0.2);
+        }
+
+        .ldg-title-text h3 {
+          margin: 0;
+          font-size: 22px;
+          font-weight: 800;
+          color: #0A5691;
+          letter-spacing: 0.3px;
+        }
+
+        .ldg-title-text p {
+          margin: 4px 0 0 0;
+          font-size: 13px;
+          color: #666;
+          font-weight: 500;
+        }
+
+        .ldg-btn {
+          padding: 10px 22px;
+          border-radius: 10px;
+          font-weight: 700;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          border: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          box-shadow: 0 4px 12px rgba(10, 86, 145, 0.15);
+        }
+
+        .ldg-btn-primary {
+          background: linear-gradient(135deg, #0A5691 0%, #065280 100%);
+          color: #ffffff;
+        }
+
+        .ldg-btn-primary:hover {
+          background: linear-gradient(135deg, #65B7E9 0%, #0A5691 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(10, 86, 145, 0.25);
+        }
+
+        .ldg-btn-secondary {
+          background: #ffffff;
+          color: #0A5691;
+          border: 2px solid #0A5691;
+          box-shadow: none;
+        }
+
+        .ldg-btn-secondary:hover {
+          background: #0A5691;
+          color: #ffffff;
+        }
+
+        .ldg-btn:active {
+          transform: translateY(0);
+        }
+
+        .ldg-loading {
+          text-align: center;
+          padding: 40px;
+          color: #0A5691;
+          font-weight: 600;
+          font-size: 16px;
+        }
+
+        .ldg-spinner {
+          display: inline-block;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #e8f4f8;
+          border-top: 4px solid #0A5691;
+          border-radius: 50%;
+          animation: ldg-spin 1s linear infinite;
+          margin-bottom: 16px;
+        }
+
+        @keyframes ldg-spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        .ldg-error {
+          background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+          color: #ffffff;
+          padding: 14px 18px;
+          border-radius: 10px;
+          margin-bottom: 16px;
+          font-weight: 600;
+          font-size: 14px;
+          box-shadow: 0 4px 12px rgba(220, 53, 69, 0.2);
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .ldg-error::before {
+          content: "⚠️";
+          font-size: 18px;
+        }
+
+        /* Modal Overlay */
+        .ldg-modal-overlay {
+          position: fixed;
+          left: 0;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(10, 86, 145, 0.4);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+          animation: ldg-fadeIn 0.3s ease;
+        }
+
+        @keyframes ldg-fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        .ldg-modal {
+          background: #ffffff;
+          border-radius: 16px;
+          width: 520px;
+          max-width: 92%;
+          box-shadow: 0 12px 48px rgba(10, 86, 145, 0.3);
+          animation: ldg-slideUp 0.3s ease;
+          border: 2px solid #e8f4f8;
+        }
+
+        @keyframes ldg-slideUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .ldg-modal-header {
+          background: linear-gradient(135deg, #0A5691 0%, #65B7E9 100%);
+          padding: 20px 24px;
+          border-radius: 14px 14px 0 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .ldg-modal-header h5 {
+          margin: 0;
+          color: #ffffff;
+          font-size: 20px;
+          font-weight: 800;
+          letter-spacing: 0.3px;
+        }
+
+        .ldg-modal-close {
+          background: rgba(255, 255, 255, 0.2);
+          border: none;
+          color: #ffffff;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s ease;
+          font-size: 16px;
+        }
+
+        .ldg-modal-close:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: rotate(90deg);
+        }
+
+        .ldg-modal-body {
+          padding: 24px;
+          max-height: 450px;
+          overflow-y: auto;
+        }
+
+        .ldg-modal-body::-webkit-scrollbar {
+          width: 8px;
+        }
+
+        .ldg-modal-body::-webkit-scrollbar-track {
+          background: #f0f0f0;
+          border-radius: 4px;
+        }
+
+        .ldg-modal-body::-webkit-scrollbar-thumb {
+          background: #0A5691;
+          border-radius: 4px;
+        }
+
+        .ldg-form-group {
+          margin-bottom: 18px;
+        }
+
+        .ldg-form-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+          color: #0A5691;
+          margin-bottom: 8px;
+          letter-spacing: 0.3px;
+        }
+
+        .ldg-form-input {
+          width: 100%;
+          padding: 12px 14px;
+          border: 2px solid #e8f4f8;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 500;
+          color: #333;
+          transition: all 0.2s ease;
+          box-sizing: border-box;
+        }
+
+        .ldg-form-input:focus {
+          outline: none;
+          border-color: #0A5691;
+          box-shadow: 0 0 0 3px rgba(10, 86, 145, 0.1);
+        }
+
+        .ldg-modal-footer {
+          padding: 16px 24px;
+          border-top: 2px solid #e8f4f8;
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+        }
+
+        /* DataGrid Enhancements */
+        .MuiDataGrid-root {
+          border: none !important;
+          border-radius: 12px !important;
+          overflow: hidden;
+          box-shadow: 0 2px 12px rgba(10, 86, 145, 0.08) !important;
+        }
+
+        .MuiDataGrid-columnHeaders {
+          background: linear-gradient(180deg, #0A5691 0%, #065280 100%) !important;
+          border-radius: 0 !important;
+        }
+
+        .MuiDataGrid-columnHeader {
+          color: #ffffff !important;
+          font-weight: 700 !important;
+          font-size: 13px !important;
+          letter-spacing: 0.5px !important;
+          text-transform: uppercase;
+        }
+
+        .MuiDataGrid-columnHeaderTitle {
+          font-weight: 700 !important;
+        }
+
+        .MuiDataGrid-columnSeparator {
+          display: none !important;
+        }
+
+        .MuiDataGrid-cell {
+          border-bottom: 1px solid #e8f4f8 !important;
+          font-size: 14px !important;
+          color: #333 !important;
+          padding: 14px 16px !important;
+        }
+
+        .MuiDataGrid-row {
+          transition: all 0.2s ease !important;
+        }
+
+        .MuiDataGrid-row:hover {
+          background: rgba(101, 183, 233, 0.06) !important;
+          cursor: pointer;
+        }
+
+        .MuiDataGrid-row.Mui-selected {
+          background: rgba(10, 86, 145, 0.08) !important;
+        }
+
+        .MuiDataGrid-footerContainer {
+          border-top: 2px solid #e8f4f8 !important;
+          background: #fafbfc !important;
+        }
+
+        .MuiDataGrid-cell--editable {
+          background: rgba(101, 183, 233, 0.03);
+        }
+
+        .MuiDataGrid-cell--editing {
+          background: rgba(101, 183, 233, 0.12) !important;
+          box-shadow: inset 0 0 0 2px #0A5691 !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
+
   const parseColumns = (cols: any) => {
     if (!cols) return ['Title'];
     if (Array.isArray(cols)) return cols;
@@ -39,13 +387,11 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     return ['Title'];
   };
 
-  // Fetch list items (Types / List cases)
   const fetchListItems = async (listTitle: string, columns: any) => {
     try {
       setLoading(true);
       setError(null);
       const selectCols = parseColumns(columns);
-      // ensure at least Title is selected
       const selectStr = selectCols.join(',');
       const items = await sp.web.lists.getByTitle(listTitle).items.select(selectStr).get();
       setData(items || []);
@@ -58,25 +404,20 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     }
   };
 
-  // Fetch group details (Group case) - attempts to find site group by title
   const fetchGroupDetail = async (groupName: string) => {
     try {
       setLoading(true);
       setError(null);
-      // filter site groups by Title matching the provided name
       const groups: any[] = await sp.web.siteGroups.filter(`Title eq '${groupName.replace(/'/g, "''")}'`).get();
       if (!groups || groups.length === 0) {
         setData([]);
         return;
       }
-      // if found, also try to fetch users in the group
       const group = groups[0];
-      // Attempt to get users for the group id
       let users: any[] = [];
       try {
         users = await sp.web.siteGroups.getById(group.Id).users.get();
       } catch (uErr) {
-        // ignore user fetch failure
         console.warn('Could not fetch users for group', uErr);
       }
       setData([{ ...group, users }]);
@@ -89,34 +430,27 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     }
   };
 
-  // Decide what to fetch when the selected list changes
   useEffect(() => {
     if (!listName || !listDetails) return;
 
-    // Determine the 'type' of this nav item. Different masters may use Types, Type or other fields.
     const typeField = (listDetails.meta && (listDetails.meta.Types || listDetails.meta.Type)) || listDetails.Types || listDetails.Type || listDetails.typeName || '';
     const columnsField = (listDetails.meta && (listDetails.meta.Columns || listDetails.meta.EditableColumns)) || listDetails.Columns || listDetails.EditableColumns || '';
 
     const typeNormalized = (typeField || '').toString();
 
-    // Treat several synonyms as list-like (user asked: 'Types' -> get list)
-  const listLike = ['Types', 'List', 'Lists', 'Type', 'TypesList'];
-  const isListCase = listLike.indexOf(typeNormalized) !== -1;
+    const listLike = ['Types', 'List', 'Lists', 'Type', 'TypesList'];
+    const isListCase = listLike.indexOf(typeNormalized) !== -1;
     const isGroupCase = typeNormalized === 'Group';
 
     if (isListCase) {
-      // assume listName is the target list title
       fetchListItems(listName, columnsField || 'Title');
     } else if (isGroupCase) {
       fetchGroupDetail(listName);
     } else {
-      // fallback: try list fetch first, then group
       fetchListItems(listName, columnsField || 'Title').catch(() => fetchGroupDetail(listName));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listName, listDetails]);
 
-  // Build grid columns & rows when `data` changes
   useEffect(() => {
     if (!data) {
       setRows([]);
@@ -161,15 +495,6 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
       } as GridColDef;
     });
 
-    // gridCols.push({ 
-    //     field: '__actions', headerName: 'Actions', width: 140, sortable: false, filterable: false, renderCell: (params) => {
-    //   return (
-    //     <div style={{ display: 'flex', gap: 6 }}>
-    //       {editableCols.length > 0 && <button className="btn btn-sm btn-outline-primary" onClick={(e) => { e.stopPropagation(); alert('Use inline edit: double-click the cell to edit.'); }}>Edit</button>}
-    //     </div>
-    //   );
-    // }} as GridColDef);
-
     const gridRows: any[] = data.map((item: any, idx: number) => {
       const id = item.Id || item.ID || item.id || idx;
       const row: any = { id };
@@ -211,16 +536,14 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     if (!listName) return;
     const payload: Record<string, any> = {};
     const editable = parseColumns(editableColsRaw);
-    // Validation: check required fields
     let missingFields: string[] = [];
     editable.forEach((col: string) => {
       if (col === 'ID' || col === 'Id') return;
       if (col === 'Active' && newItemValues[col] === undefined) {
-        payload[col] = true; // default Active to true
+        payload[col] = true;
         return;
       }
       if (col === 'Active') {
-        // skip Active in required validation
         if (newItemValues[col] !== undefined) {
           payload[col] = newItemValues[col];
         }
@@ -236,7 +559,6 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
       setError('Please fill required fields: ' + missingFields.join(', '));
       return;
     }
-    // Duplicate check: skip 'Active' field
     let duplicate = false;
     let duplicateField = '';
     if (data && data.length > 0) {
@@ -273,76 +595,113 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
   };
 
   return (
-  <div style={{ height: 600, width: '100%', maxWidth: 1100, minWidth: 320 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        {/* <div style={{ fontSize: 13, color: '#444' }}>
-          <strong>Selected List:</strong> {listName}
-        </div> */}
+    <div className="ldg-container">
+      <div className="ldg-header">
+        <div className="ldg-title">
+          <div className="ldg-title-icon">
+            <FontAwesomeIcon icon={faDatabase} />
+          </div>
+          <div className="ldg-title-text">
+            <h3>{listDetails?.meta?.Label || listName}</h3>
+            <p>{data ? `${data.length} items` : 'Loading...'}</p>
+          </div>
+        </div>
         <div>
           {parseColumns(editableColsRaw).length > 0 && listName !== 'Master - Website' && (
-            <button className="btn btn-primary btn-sm" onClick={() => setShowAdd(true)} style={{ marginRight: 8 }}>Add</button>
+            <button className="ldg-btn ldg-btn-primary" onClick={() => setShowAdd(true)}>
+              <FontAwesomeIcon icon={faPlus} />
+              Add New
+            </button>
           )}
         </div>
       </div>
 
-      {loading && <div style={{ color: '#666' }}>Loading...</div>}
-      {error && <div style={{ color: 'red' }}>Error: {error}</div>}
+      {error && <div className="ldg-error">{error}</div>}
 
-      <div style={{ height: 460, width: '100%', maxWidth: 1100, minWidth: 320 }}>
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          processRowUpdate={async (r) => {
-            if (parseColumns(editableColsRaw).length === 0) return r;
-            return processRowUpdate(r);
-          }}
-          sx={{
-            width: '100%',
-            maxWidth: 1100,
-            minWidth: 320,
-            margin: 0,
-          }}
-        />
-      </div>
+      {loading ? (
+        <div className="ldg-loading">
+          <div className="ldg-spinner"/>
+          <div>Loading data...</div>
+        </div>
+      ) : (
+        <div style={{ height: 380, width: '100%' }}>
+          <DataGrid
+            rows={rows}
+            columns={columns}
+            processRowUpdate={async (r) => {
+              if (parseColumns(editableColsRaw).length === 0) return r;
+              return processRowUpdate(r);
+            }}
+            pageSizeOptions={[10, 25, 50, 100]}
+            initialState={{
+              pagination: {
+                paginationModel: { pageSize: 25 },
+              },
+            }}
+          />
+        </div>
+      )}
 
-      {/* Add dialog (simple) */}
       {showAdd && (
-        <div style={{ position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: '#fff', padding: 16, borderRadius: 8, width: 480, maxWidth: '90%' }}>
-            <h5>Add new item to {listDetails.meta.Label}</h5>
-            <div style={{ color: 'red', minHeight: 18, marginBottom: 8 }}>{error}</div>
-            <div style={{ maxHeight: 340, overflow: 'auto' }}>
+        <div className="ldg-modal-overlay">
+          <div className="ldg-modal">
+            <div className="ldg-modal-header">
+              <h5>Add New Item to {listDetails?.meta?.Label || listName}</h5>
+              <button 
+                className="ldg-modal-close" 
+                onClick={() => {
+                  setShowAdd(false);
+                  setError(null);
+                  setNewItemValues({});
+                }}
+              >
+                <FontAwesomeIcon icon={faTimes} />
+              </button>
+            </div>
+            <div className="ldg-modal-body">
+              {error && <div className="ldg-error" style={{ marginBottom: 16 }}>{error}</div>}
               {parseColumns(editableColsRaw).map((col: string) => {
                 if (col === 'ID' || col === 'Id') return null;
                 return (
-                  <div key={col} style={{ marginBottom: 8 }}>
-                    <label style={{ display: 'block', fontSize: 12, marginBottom: 4 }}>{col}</label>
+                  <div key={col} className="ldg-form-group">
+                    <label className="ldg-form-label">{col}</label>
                     {col === 'Active' ? (
                       <Toggle
                         checked={newItemValues[col] !== undefined ? newItemValues[col] : true}
                         onChange={(_, checked) => setNewItemValues((s) => ({ ...s, [col]: checked }))}
                       />
                     ) : (
-                      <input className="form-control" value={newItemValues[col] || ''} onChange={(e) => setNewItemValues((s) => ({ ...s, [col]: e.target.value }))} />
+                      <input 
+                        className="ldg-form-input" 
+                        value={newItemValues[col] || ''} 
+                        onChange={(e) => setNewItemValues((s) => ({ ...s, [col]: e.target.value }))}
+                        placeholder={`Enter ${col}`}
+                      />
                     )}
                   </div>
                 );
               })}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-              <button className="btn btn-secondary btn-sm" onClick={() => setShowAdd(false)}>Cancel</button>
-              <button className="btn btn-primary btn-sm" onClick={() => handleAddNew()}>Save</button>
+            <div className="ldg-modal-footer">
+              <button 
+                className="ldg-btn ldg-btn-secondary" 
+                onClick={() => {
+                  setShowAdd(false);
+                  setError(null);
+                  setNewItemValues({});
+                }}
+              >
+                <FontAwesomeIcon icon={faTimes} />
+                Cancel
+              </button>
+              <button className="ldg-btn ldg-btn-primary" onClick={() => handleAddNew()}>
+                <FontAwesomeIcon icon={faSave} />
+                Save
+              </button>
             </div>
           </div>
         </div>
       )}
-
-      {/* {listDetails && (
-        <div style={{ marginTop: 12, fontSize: 13, color: '#444' }}>
-          <strong>Selected List Details:</strong>
-          <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(listDetails.meta || listDetails, null, 2)}</pre>
-        </div>
-      )} */}
     </div>
   );
 };
