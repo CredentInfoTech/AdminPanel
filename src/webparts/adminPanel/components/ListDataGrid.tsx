@@ -1,3 +1,34 @@
+// Inject custom scrollbar styles for theme color
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  const styleId = "listdatagrid-scrollbar-css";
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement("style");
+    style.id = styleId;
+    style.innerHTML = `
+      ::-webkit-scrollbar {
+        width: 10px;
+        background: #e8f4f8;
+        border-radius: 8px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #0A5691;
+        border-radius: 8px;
+        min-height: 40px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #065280;
+      }
+      ::-webkit-scrollbar-corner {
+        background: #e8f4f8;
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: #0A5691 #e8f4f8;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
 /*eslint-disable @typescript-eslint/no-explicit-any */
 /*eslint-disable @typescript-eslint/no-floating-promises */
 /*eslint-disable @typescript-eslint/no-use-before-define */
@@ -13,7 +44,7 @@ import '@pnp/sp/items';
 import '@pnp/sp/fields';
 import { sp } from '@pnp/sp/presets/all';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faTimes, faSave, faDatabase } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faTimes, faSave, faDatabase, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 export interface IListDataGridProps {
   props: any;
@@ -22,6 +53,8 @@ export interface IListDataGridProps {
 }
 
 export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, listDetails }) => {
+  // Add a back button handler prop if needed in the future
+  // const { onBack } = props || {};
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<any[] | null>(null);
@@ -597,7 +630,26 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
   return (
     <div className="ldg-container">
       <div className="ldg-header">
-        <div className="ldg-title">
+        <div className="ldg-title" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            className="ldg-btn-back"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#0A5691',
+              fontSize: 20,
+              marginRight: 8,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              padding: 0
+              
+            }}
+            onClick={() => props?.onBack && props.onBack()}
+            title="Back"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+          </button>
           <div className="ldg-title-icon">
             <FontAwesomeIcon icon={faDatabase} />
           </div>
@@ -632,10 +684,10 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
               if (parseColumns(editableColsRaw).length === 0) return r;
               return processRowUpdate(r);
             }}
-            pageSizeOptions={[10, 25, 50, 100]}
+            pageSizeOptions={[5 , 10, 25, 50, 100]}
             initialState={{
               pagination: {
-                paginationModel: { pageSize: 25 },
+                paginationModel: { pageSize: 5 },
               },
             }}
           />
@@ -644,7 +696,24 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
 
       {showAdd && (
         <div className="ldg-modal-overlay">
-          <div className="ldg-modal">
+          <div className="ldg-modal" style={{ position: 'relative' }}>
+            {loading && (
+              <div style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: '100%',
+                height: '100%',
+                background: 'rgba(255,255,255,0.7)',
+                zIndex: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '16px',
+              }}>
+                <div className="ldg-spinner" />
+              </div>
+            )}
             <div className="ldg-modal-header">
               <h5>Add New Item to {listDetails?.meta?.Label || listName}</h5>
               <button 

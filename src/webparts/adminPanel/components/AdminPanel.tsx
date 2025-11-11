@@ -11,21 +11,25 @@ import { sp } from "@pnp/sp";
 import { ListDataGrid } from "./ListDataGrid";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import { GroupManager } from "./GroupManager";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faPenToSquare,
+  faChevronUp,
+  faChevronDown,
+} from "@fortawesome/free-solid-svg-icons";
 
 export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   const [refreshFlag, setRefreshFlag] = useState<number>(0);
-  const refreshPanel = () => setRefreshFlag(f => f + 1);
-  
-  const findApp = function(apps: NavApp[], name: string): NavApp | undefined {
+  const refreshPanel = () => setRefreshFlag((f) => f + 1);
+
+  const findApp = function (apps: NavApp[], name: string): NavApp | undefined {
     for (let i = 0; i < apps.length; i++) {
       if (apps[i].application === name) return apps[i];
     }
     return undefined;
   };
-  
-  const filterTypes = function(types: NavType[], typeName: string): NavType[] {
+
+  const filterTypes = function (types: NavType[], typeName: string): NavType[] {
     const result: NavType[] = [];
     for (let i = 0; i < types.length; i++) {
       if (types[i].typeName === typeName) result.push(types[i]);
@@ -39,7 +43,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   const partnershipSuperAdmin = "Jhpiego-Partnership-SuperAdmin";
   const fundingAdmin = "Jhpiego-Funding-Admin";
   const fundingSuperAdmin = "Jhpiego-Funding-SuperAdmin";
-  
+
   type NavItem = { label: string; value: string; meta?: any };
   type NavType = { typeName: string; items: NavItem[] };
   type NavApp = { application: string; types: NavType[] };
@@ -59,16 +63,41 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
-      link.href = "https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css";
+      link.href =
+        "https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css";
       link.crossOrigin = "anonymous";
       document.head.appendChild(link);
     }
-    
+
     const styleId = "adminpanel-sidebar-css";
     if (!document.getElementById(styleId)) {
       const style = document.createElement("style");
       style.id = styleId;
       style.innerHTML = `
+        /* Custom Scrollbar Styles */
+        ::-webkit-scrollbar {
+          width: 10px;
+          background: #e8f4f8;
+          border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: #0A5691;
+          border-radius: 8px;
+          min-height: 40px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: #065280;
+        }
+        ::-webkit-scrollbar-corner {
+          background: #e8f4f8;
+        }
+
+        /* For Firefox */
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: #0A5691 #e8f4f8;
+        }
+
         /* Modern Sidebar Design */
         .ap-sidebar { 
           width: 280px; 
@@ -93,7 +122,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           border-radius: 12px; 
           transition: all 0.2s ease;
           margin-bottom: 6px;
-          background: rgba(255, 255, 255, 0.08);
+          // background: rgba(255, 255, 255, 0.08);
         }
         
         .ap-sidebar .ap-item .label { 
@@ -109,7 +138,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
         .ap-sidebar .ap-item .icon { 
           color: #ffffff; 
           font-size: 18px; 
-          background: rgba(255, 255, 255, 0.15); 
+          // background: rgba(255, 255, 255, 0.15); 
           padding: 8px; 
           border-radius: 10px; 
           display: inline-flex; 
@@ -149,9 +178,15 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           justify-content: space-between; 
           align-items: center; 
           border-radius: 10px;
-          background: rgba(255, 255, 255, 0.06);
+          // background: rgba(255, 255, 255, 0.06);
           margin-bottom: 4px;
           transition: all 0.2s ease;
+        }
+
+        .ap-sidebar .ap-typename.selected {
+          background: rgba(101, 183, 233, 0.3);
+          color: #fff;
+          box-shadow: 0 2px 8px rgba(101, 183, 233, 0.15);
         }
         
         .ap-sidebar .ap-typename:hover { 
@@ -199,8 +234,8 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
         .ap-dashboard-header {
           background: linear-gradient(135deg, #0A5691 0%, #65B7E9 100%);
           border-radius: 20px;
-          padding: 15px;
-          margin-bottom: 32px;
+          padding: 12px;
+          margin-bottom: 18px;
           box-shadow: 0 8px 32px rgba(10, 86, 145, 0.2);
           border: 2px solid rgba(255, 255, 255, 0.2);
         }
@@ -209,8 +244,8 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           background: #ffffff;
           border-radius: 16px;
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-          padding: 28px;
-          margin-bottom: 24px;
+          padding: 8px;
+          margin-bottom: 10px;
           border: 1px solid #f0f0f0;
           // height: 80vh;
         }
@@ -255,7 +290,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          min-height: 60vh;
+          min-height: 55vh;
         }
 
         .ap-spinner {
@@ -312,7 +347,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
       try {
         const groups: any[] = await sp.web.currentUser.groups.get();
         groupTitles = (groups || []).map((g) => (g.Title || "").toString());
-        
+
         if (!groupTitles || groupTitles.length === 0) {
           setVisibleNavData([]);
           setExpandedApps({});
@@ -321,14 +356,14 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           setLoading(false);
           return;
         }
-        
+
         const has = (name: string) => groupTitles!.some((t) => t === name);
         const hasAnyRole =
           has(partnershipSuperAdmin) ||
           has(partnershipAdmin) ||
           has(fundingSuperAdmin) ||
           has(fundingAdmin);
-          
+
         if (!hasAnyRole) {
           setVisibleNavData([]);
           setExpandedApps({});
@@ -338,7 +373,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           return;
         }
       } catch (gErr) {
-        console.warn("Could not fetch user groups up-front, will fetch nav and fall back", gErr);
+        console.warn(
+          "Could not fetch user groups up-front, will fetch nav and fall back",
+          gErr
+        );
         groupTitles = undefined;
       }
 
@@ -465,7 +503,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           const has = (name: string) => groupTitles!.some((t) => t === name);
           const filtered: NavApp[] = [];
           const expandedInitial: Record<string, boolean> = {};
-          let autoSelectedType: { application: string; typeName: string } | null = null;
+          let autoSelectedType: {
+            application: string;
+            typeName: string;
+          } | null = null;
 
           const addUniqueApp = (appObj: NavApp) => {
             let exists = false;
@@ -502,7 +543,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
               expandedInitial[app.application] = true;
               addUniqueApp(app);
               if (!autoSelectedType && app.types.length > 0) {
-                autoSelectedType = { application: app.application, typeName: app.types[0].typeName };
+                autoSelectedType = {
+                  application: app.application,
+                  typeName: app.types[0].typeName,
+                };
               }
             }
           }
@@ -513,7 +557,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
               expandedInitial[app.application] = true;
               addUniqueApp(app);
               if (!autoSelectedType && app.types.length > 0) {
-                autoSelectedType = { application: app.application, typeName: app.types[0].typeName };
+                autoSelectedType = {
+                  application: app.application,
+                  typeName: app.types[0].typeName,
+                };
               }
             }
           }
@@ -526,7 +573,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
               if (types.length > 0) {
                 addUniqueApp({ application: app.application, types });
                 if (!autoSelectedType) {
-                  autoSelectedType = { application: app.application, typeName: types[0].typeName };
+                  autoSelectedType = {
+                    application: app.application,
+                    typeName: types[0].typeName,
+                  };
                 }
               }
             }
@@ -540,22 +590,36 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
               if (types.length > 0) {
                 addUniqueApp({ application: app.application, types });
                 if (!autoSelectedType) {
-                  autoSelectedType = { application: app.application, typeName: types[0].typeName };
+                  autoSelectedType = {
+                    application: app.application,
+                    typeName: types[0].typeName,
+                  };
                 }
               }
             }
           }
 
-          if (has(partnershipAdmin) && has(fundingAdmin) && !has(partnershipSuperAdmin) && !has(fundingSuperAdmin)) {
+          if (
+            has(partnershipAdmin) &&
+            has(fundingAdmin) &&
+            !has(partnershipSuperAdmin) &&
+            !has(fundingSuperAdmin)
+          ) {
             const partnershipApp = findApp(navWithPartnership, "Partnership");
             const fundingApp = findApp(navWithPartnership, "Funding");
             if (partnershipApp) {
               expandedInitial[partnershipApp.application] = true;
               const types = filterTypes(partnershipApp.types, "List");
               if (types.length > 0) {
-                addUniqueApp({ application: partnershipApp.application, types });
+                addUniqueApp({
+                  application: partnershipApp.application,
+                  types,
+                });
                 if (!autoSelectedType) {
-                  autoSelectedType = { application: partnershipApp.application, typeName: types[0].typeName };
+                  autoSelectedType = {
+                    application: partnershipApp.application,
+                    typeName: types[0].typeName,
+                  };
                 }
               }
             }
@@ -565,7 +629,10 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
               if (types.length > 0) {
                 addUniqueApp({ application: fundingApp.application, types });
                 if (!autoSelectedType) {
-                  autoSelectedType = { application: fundingApp.application, typeName: types[0].typeName };
+                  autoSelectedType = {
+                    application: fundingApp.application,
+                    typeName: types[0].typeName,
+                  };
                 }
               }
             }
@@ -603,16 +670,31 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   };
 
   const toggleType = (app: string, typeName: string) => {
-  setSelectedTypeFilter({ application: app, typeName });
-  setSelectedList(null); // Clear selectedList so ListDataGrid/GroupManager closes and new type is shown
+    setSelectedTypeFilter({ application: app, typeName });
+    setSelectedList(null); // Clear selectedList so ListDataGrid/GroupManager closes and new type is shown
   };
 
   if (!loading && noAccess) {
     return (
       <div className="ap-loading-container">
-        <div style={{ textAlign: "center", padding: "40px", background: "#fff", borderRadius: "16px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)" }}>
+        <div
+          style={{
+            textAlign: "center",
+            padding: "40px",
+            background: "#fff",
+            borderRadius: "16px",
+            boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
+          }}
+        >
           <div style={{ fontSize: "64px", marginBottom: "20px" }}>🔒</div>
-          <div style={{ color: "#0A5691", fontWeight: 800, fontSize: 32, marginBottom: 12 }}>
+          <div
+            style={{
+              color: "#0A5691",
+              fontWeight: 800,
+              fontSize: 32,
+              marginBottom: 12,
+            }}
+          >
             Access Denied
           </div>
           <div style={{ color: "#666", fontSize: 16 }}>
@@ -624,10 +706,30 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   }
 
   return (
-    <div className="d-flex" style={{ minHeight: "100vh", width: "100%", fontFamily: "Segoe UI, Roboto, Arial", background: "#f8f9fa" ,borderRadius:"15px"}}>
+    <div
+      className="d-flex"
+      style={{
+        minHeight: "90vh",
+        width: "100%",
+        fontFamily: "Segoe UI, Roboto, Arial",
+        background: "#f8f9fa",
+        borderRadius: "15px",
+        padding: "8px 0px",
+      }}
+    >
       <aside className="ap-sidebar">
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginBottom: 4, display: "flex", alignItems: "center", gap: 12 }}>
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 800,
+              color: "#ffffff",
+              marginBottom: 4,
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
             <span style={{ fontSize: 28 }}>📊</span>
             Admin Panel
           </div>
@@ -639,7 +741,13 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
         <div className="ap-section">
           <div className="ap-header">APPLICATIONS</div>
           {visibleNavData.length === 0 && (
-            <div style={{ padding: "12px 16px", color: "rgba(255,255,255,0.6)", fontSize: 13 }}>
+            <div
+              style={{
+                padding: "12px 16px",
+                color: "rgba(255,255,255,0.6)",
+                fontSize: 13,
+              }}
+            >
               Loading applications...
             </div>
           )}
@@ -653,8 +761,15 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                 <span className="label" title={app.application}>
                   {app.application}
                 </span>
-                <span className="icon">
+                {/* <span className="icon">
                   {expandedApps[app.application] ? "−" : "＋"}
+                </span> */}
+                <span className="icon">
+                  {expandedApps[app.application] ? (
+                    <FontAwesomeIcon icon={faChevronUp} />
+                  ) : (
+                    <FontAwesomeIcon icon={faChevronDown} />
+                  )}
                 </span>
               </div>
 
@@ -663,14 +778,30 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                   {app.types.map((t) => (
                     <div key={t.typeName}>
                       <div
-                        className="ap-typename"
+                        className={
+                          "ap-typename" +
+                          (selectedTypeFilter &&
+                          selectedTypeFilter.application === app.application &&
+                          selectedTypeFilter.typeName === t.typeName
+                            ? " selected"
+                            : "")
+                        }
                         onClick={() => toggleType(app.application, t.typeName)}
                         style={{ cursor: "pointer" }}
                       >
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+                        <span
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            flex: 1,
+                          }}
+                        >
                           {t.typeName}
                         </span>
-                        <span style={{ marginLeft: 8, fontSize: 11, opacity: 0.7 }}>
+                        <span
+                          style={{ marginLeft: 8, fontSize: 11, opacity: 0.7 }}
+                        >
                           {t.items.length}
                         </span>
                       </div>
@@ -683,29 +814,50 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
         </div>
       </aside>
 
-      <main className="flex-fill" style={{ padding: "0px 15px", overflowY: "auto" }}>
+      <main
+        className="flex-fill"
+        style={{ padding: "0px 15px", overflowY: "auto" }}
+      >
         {loading ? (
           <div className="ap-loading-container">
-            <div className="ap-spinner"/>
-            <div style={{ marginTop: 24, fontSize: 18, color: "#0A5691", fontWeight: 600 }}>
+            <div className="ap-spinner" />
+            <div
+              style={{
+                marginTop: 24,
+                fontSize: 18,
+                color: "#0A5691",
+                fontWeight: 600,
+              }}
+            >
               Loading, please wait...
             </div>
           </div>
         ) : noAccess ? (
-          <div style={{ color: "red", fontWeight: 600, fontSize: 22, textAlign: "center", marginTop: 80 }}>
+          <div
+            style={{
+              color: "red",
+              fontWeight: 600,
+              fontSize: 22,
+              textAlign: "center",
+              marginTop: 80,
+            }}
+          >
             No Access
           </div>
         ) : selectedList ? (
-          selectedList.meta && (selectedList.meta.Types === "Group" || selectedList.meta.Type === "Group") ? (
+          selectedList.meta &&
+          (selectedList.meta.Types === "Group" ||
+            selectedList.meta.Type === "Group") ? (
             <GroupManager
               props={props}
               groupName={selectedList.value}
               groupDetail={selectedList}
               onUserChanged={refreshPanel}
+              onBack={() => setSelectedList(null)}
             />
           ) : (
             <ListDataGrid
-              props={props}
+              props={{...props, onBack: () => setSelectedList(null)}}
               listName={selectedList.value}
               listDetails={selectedList}
             />
@@ -713,27 +865,59 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
         ) : (
           <div>
             <div className="ap-dashboard-header">
-              <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 16 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                  marginBottom: 6,
+                }}
+              >
                 <span style={{ fontSize: 48 }}>📋</span>
                 <div>
-                  <h1 style={{ margin: 0, color: "#ffffff", fontWeight: 900, fontSize: 36, textShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
-                    {selectedTypeFilter ? selectedTypeFilter.typeName : 'Manage Lists'}
+                  <h1
+                    style={{
+                      margin: 0,
+                      color: "#ffffff",
+                      fontWeight: 900,
+                      fontSize: 36,
+                      textShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                    }}
+                  >
+                    {selectedTypeFilter
+                      ? selectedTypeFilter.typeName
+                      : "Manage Lists"}
                   </h1>
                   {selectedTypeFilter && (
-                    <div style={{ color: "rgba(255,255,255,0.9)", fontSize: 16, marginTop: 8, fontWeight: 500 }}>
+                    <div
+                      style={{
+                        color: "rgba(255,255,255,0.9)",
+                        fontSize: 16,
+                        marginTop: 8,
+                        fontWeight: 500,
+                      }}
+                    >
                       {selectedTypeFilter.application} Application
                     </div>
                   )}
                 </div>
               </div>
-              <div style={{ color: "rgba(255,255,255,0.95)", fontSize: 15, lineHeight: 1.6 }}>
+              <div
+                style={{
+                  color: "rgba(255,255,255,0.95)",
+                  fontSize: 15,
+                  lineHeight: 1.6,
+                }}
+              >
                 {selectedTypeFilter ? (
                   <>
-                    Viewing all <strong>{selectedTypeFilter.typeName}</strong> items. Click <strong>Edit</strong> to modify any list.
+                    Viewing all <strong>{selectedTypeFilter.typeName}</strong>{" "}
+                    items. Click <strong>Edit</strong> to modify any list.
                   </>
                 ) : (
                   <>
-                    View and manage all available lists across your applications. Click <strong>Edit</strong> to modify a list.
+                    View and manage all available lists across your
+                    applications. Click <strong>Edit</strong> to modify a list.
                   </>
                 )}
               </div>
@@ -755,7 +939,7 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                       rows.push({
                         id: `${app.application}::${t.typeName}::${it.value}`,
                         application: app.application,
-                        description: it.meta?.Description || "", 
+                        description: it.meta?.Description || "",
                         typeName: t.typeName,
                         label: it.label || it.value,
                         value: it.value,
@@ -766,54 +950,56 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                 });
 
                 const listCols: GridColDef[] = [
-  { 
-    field: "label", 
-    headerName: "Name", 
-    flex: 1,
-    minWidth: 180,
-    renderCell: (params: any) => (
-      <div style={{ color: "#666", fontSize: 14 }}>
-        {params.value}
-      </div>
-    )
-  },
-  {
-    field: "description",
-    headerName: "Description",
-    flex: 2,
-    minWidth: 260,
-    renderCell: (params: any) => (
-      <div style={{ color: "#888", fontSize: 13 }}>
-        {params.value || <span style={{ color: "#bbb" }}>No description</span>}
-      </div>
-    )
-  },
-  {
-    field: "__actions",
-    headerName: "Actions",
-    width: 130,
-    sortable: false,
-    filterable: false,
-    renderCell: (params: any) => (
-      <button
-        className="ap-btn-primary"
-        onClick={(e) => {
-          e.stopPropagation();
-          const row = params.row;
-          setSelectedList({
-            label: row.label,
-            value: row.value,
-            meta: row.meta,
-          });
-        }}
-        title="Edit this list"
-      >
-        <FontAwesomeIcon icon={faPenToSquare} />
-        Edit
-      </button>
-    ),
-  },
-];
+                  {
+                    field: "label",
+                    headerName: "Name",
+                    flex: 1,
+                    minWidth: 180,
+                    renderCell: (params: any) => (
+                      <div style={{ color: "#666", fontSize: 14 }}>
+                        {params.value}
+                      </div>
+                    ),
+                  },
+                  {
+                    field: "description",
+                    headerName: "Description",
+                    flex: 2,
+                    minWidth: 260,
+                    renderCell: (params: any) => (
+                      <div style={{ color: "#888", fontSize: 13 }}>
+                        {params.value || (
+                          <span style={{ color: "#bbb" }}>No description</span>
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    field: "__actions",
+                    headerName: "Actions",
+                    width: 130,
+                    sortable: false,
+                    filterable: false,
+                    renderCell: (params: any) => (
+                      <button
+                        className="ap-btn-primary"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const row = params.row;
+                          setSelectedList({
+                            label: row.label,
+                            value: row.value,
+                            meta: row.meta,
+                          });
+                        }}
+                        title="Edit this list"
+                      >
+                        <FontAwesomeIcon icon={faPenToSquare} />
+                        Edit
+                      </button>
+                    ),
+                  },
+                ];
 
                 return (
                   <div className="ap-content-card">
@@ -822,22 +1008,21 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                       columns={listCols}
                       autoHeight
                       // disableColumnMenu
-                        disableColumnMenu={false}
-
+                      disableColumnMenu={false}
                       disableRowSelectionOnClick
-                      pageSizeOptions={[10, 25, 50, 100]}
+                      pageSizeOptions={[5, 10, 25, 50, 100]}
                       initialState={{
                         pagination: {
-                          paginationModel: { pageSize: 10 },
+                          paginationModel: { pageSize: 5 },
                         },
                       }}
                       sx={{
-                        '& .MuiDataGrid-virtualScroller': {
-                          minHeight: '280px',
+                        "& .MuiDataGrid-virtualScroller": {
+                          minHeight: "250px",
                         },
-                        '& .MuiDataGrid-footerContainer': {
-                          borderTop: '2px solid #f0f0f0',
-                          background: '#fafafa',
+                        "& .MuiDataGrid-footerContainer": {
+                          borderTop: "2px solid #f0f0f0",
+                          background: "#fafafa",
                         },
                       }}
                     />
@@ -845,9 +1030,19 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
                 );
               })()
             ) : (
-              <div className="ap-content-card" style={{ textAlign: "center", padding: 60 }}>
+              <div
+                className="ap-content-card"
+                style={{ textAlign: "center", padding: 60 }}
+              >
                 <div style={{ fontSize: 48, marginBottom: 20 }}>📦</div>
-                <div style={{ color: "#0A5691", fontWeight: 700, fontSize: 20, marginBottom: 12 }}>
+                <div
+                  style={{
+                    color: "#0A5691",
+                    fontWeight: 700,
+                    fontSize: 20,
+                    marginBottom: 12,
+                  }}
+                >
                   No Lists Available
                 </div>
                 <div style={{ color: "#666", fontSize: 15 }}>

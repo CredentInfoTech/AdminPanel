@@ -5,10 +5,10 @@
 import * as React from "react";
 import { GroupManager as GM } from "../services/services";
 import { useState, useEffect } from "react";
-import { Table, Button, message, Spin, Card, Select } from "antd";
+import { Table, Button, message, Spin, Card, Select, Input } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrash, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faTrash, faUsers, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { sp } from "@pnp/sp/presets/all";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 
@@ -19,6 +19,7 @@ interface GroupManagerUIProps {
   groupName: string;
   groupDetail?: any;
   onUserChanged?: () => void;
+  onBack?: () => void;
 }
 
 export const GroupManager: React.FC<GroupManagerUIProps> = ({
@@ -26,6 +27,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
   groupName,
   groupDetail,
   onUserChanged,
+  onBack,
 }) => {
   console.log(props, "Props in Group Manager");
 
@@ -34,6 +36,8 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
   const [users, setUsers] = useState<any[]>([]);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  // Removed unused searchText and filteredInfo state (now handled by column search)
+  const [sortedInfo, setSortedInfo] = useState<any>({});
   const operationalList = "Operations-Grant Permission";
 
   //   const [siteName, setSiteName] = useState<string>("");
@@ -45,6 +49,30 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
       const style = document.createElement("style");
       style.id = styleId;
       style.innerHTML = `
+        /* Custom Scrollbar Styles */
+        ::-webkit-scrollbar {
+          width: 10px;
+          background: #e8f4f8;
+          border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: #0A5691;
+          border-radius: 8px;
+          min-height: 40px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: #065280;
+        }
+        ::-webkit-scrollbar-corner {
+          background: #e8f4f8;
+        }
+
+        /* For Firefox */
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: #0A5691 #e8f4f8;
+        }
+
         /* Enhanced Group Manager Styles */
         .gm-card {
           background: #ffffff !important;
@@ -553,14 +581,87 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
 };
 
 
-  const columns: ColumnsType<any> = [
-    { title: "Name", dataIndex: "Title", key: "Title", width: "30%" },
-    { title: "Email", dataIndex: "Email", key: "Email", width: "45%" },
+  // Build unique filter options for Name and Email
+  // Removed unused nameFilters and emailFilters (now handled by column search)
 
+  // Search state for column header search
+  const [searchName, setSearchName] = useState('');
+  // Removed unused searchedColumn state
+  const [searchEmail, setSearchEmail] = useState('');
+
+  const getColumnSearchProps = (
+    dataIndex: string,
+    searchValue: string,
+    setSearchValue: (val: string) => void
+  ) => ({
+    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }: {
+      setSelectedKeys: (keys: React.Key[]) => void;
+      selectedKeys: React.Key[];
+      confirm: () => void;
+      clearFilters: () => void;
+    }) => (
+      <div style={{ padding: 8 }}>
+        <Input.Search
+          placeholder={`Search ${dataIndex}`}
+          value={selectedKeys[0]}
+          onChange={e => {
+            setSelectedKeys(e.target.value ? [e.target.value] : []);
+            setSearchValue(e.target.value);
+          }}
+          onSearch={() => {
+            confirm();
+            // setSearchedColumn removed (no longer needed)
+          }}
+          style={{ marginBottom: 8, display: 'block' }}
+          allowClear
+        />
+        <Button
+          onClick={() => {
+            clearFilters();
+            setSearchValue('');
+            confirm();
+          }}
+          size="small"
+          style={{ width: 90 }}
+        >
+          Reset
+        </Button>
+      </div>
+    ),
+    filterIcon: (filtered: boolean) => (
+      <span style={{ color: filtered ? '#1890ff' : undefined }}>
+        <svg width="1em" height="1em" viewBox="0 0 1024 1024" fill="currentColor"><path d="M349 165h326c6.7 0 12.9 3.4 16.4 9l246.7 384.7c7.2 11.2-1.1 25.3-14.1 25.3H100c-13 0-21.3-14.1-14.1-25.3L332.6 174c3.5-5.6 9.7-9 16.4-9z"/></svg>
+      </span>
+    ),
+  onFilter: (value: string | number | boolean, record: any) => (record[dataIndex] || '').toString().toLowerCase().includes((value as string).toLowerCase()),
+    filteredValue: dataIndex === 'Title' ? (searchName ? [searchName] : null) : dataIndex === 'Email' ? (searchEmail ? [searchEmail] : null) : null,
+  });
+
+  const columns: ColumnsType<any> = [
     {
-      title: "Actions",
-      key: "actions",
-      width: "20%",
+      title: 'Name',
+      dataIndex: 'Title',
+      key: 'Title',
+      width: '30%',
+      sorter: (a, b) => (a.Title || '').localeCompare(b.Title || ''),
+      sortOrder: sortedInfo.columnKey === 'Title' ? sortedInfo.order : null,
+      ellipsis: true,
+      ...getColumnSearchProps('Title', searchName, setSearchName),
+    },
+    {
+      title: 'Email',
+      dataIndex: 'Email',
+      key: 'Email',
+      width: '45%',
+      sorter: (a, b) => (a.Email || '').localeCompare(b.Email || ''),
+      sortOrder: sortedInfo.columnKey === 'Email' ? sortedInfo.order : null,
+      ellipsis: true,
+      ...getColumnSearchProps('Email', searchEmail, setSearchEmail),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: '20%',
       render: (_, record) => (
         <Button
           type="text"
@@ -587,11 +688,31 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
     <Card
       className="gm-card"
       title={
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div className="gm-title-icon">
-            <FontAwesomeIcon icon={faUsers} />
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              className="gm-btn-back"
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#fff',
+                fontSize: 20,
+                marginRight: 8,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                padding: 0
+              }}
+              onClick={() => onBack && onBack()}
+              title="Back"
+            >
+              <FontAwesomeIcon icon={faArrowLeft} />
+            </button>
+            <div className="gm-title-icon">
+              <FontAwesomeIcon icon={faUsers} />
+            </div>
+            <span>Manage Group: {groupDetail?.meta?.Label || groupName}</span>
           </div>
-          <span>Manage Group: {groupDetail?.meta?.Label || groupName}</span>
         </div>
       }
     >
@@ -639,12 +760,22 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
         </Button>
       </div>
 
+      {/* <Space style={{ marginBottom: 16 }}>
+        <Button onClick={() => setSortedInfo({ order: 'descend', columnKey: 'Title' })}>Sort Name Desc</Button>
+        <Button onClick={() => setFilteredInfo({})}>Clear filters</Button>
+        <Button onClick={() => { setFilteredInfo({}); setSortedInfo({}); }}>Clear filters and sorters</Button>
+      </Space> */}
+      {/* Removed global search above table, as column header search is now implemented */}
       <Spin spinning={loading}>
         <Table
           columns={columns}
           dataSource={dataSource}
-          pagination={false}
+          pagination={{ pageSize: 5 }}
           bordered
+          onChange={(pagination, filters, sorter) => {
+            // setFilteredInfo removed (no longer needed)
+            setSortedInfo(sorter as any);
+          }}
         />
       </Spin>
     </Card>
