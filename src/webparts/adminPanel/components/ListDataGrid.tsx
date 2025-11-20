@@ -1,4 +1,6 @@
 // Inject custom scrollbar styles for theme color
+/*eslint-disable  dot-notation */
+/*eslint-disable  @typescript-eslint/no-unused-vars*/
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const styleId = "listdatagrid-scrollbar-css";
   if (!document.getElementById(styleId)) {
@@ -45,6 +47,7 @@ import '@pnp/sp/fields';
 import { sp } from '@pnp/sp/presets/all';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTimes, faSave, faDatabase, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
+import { Checkbox,MenuItem, Select, InputLabel, FormControl } from '@mui/material';
 
 export interface IListDataGridProps {
   props: any;
@@ -62,6 +65,9 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
   const [columns, setColumns] = useState<GridColDef[]>([]);
   const [showAdd, setShowAdd] = useState<boolean>(false);
   const [newItemValues, setNewItemValues] = useState<Record<string, any>>({});
+  const [editItemValues, setEditItemValues] = useState<Record<string, any> | null>(null);
+  const [showEdit, setShowEdit] = useState<boolean>(false);
+console.log("List Grid Props",props);
 
   // Inject enhanced styles
   useEffect(() => {
@@ -218,7 +224,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 9999;
+          // z-index: 9999;
           animation: ldg-fadeIn 0.3s ease;
         }
 
@@ -506,16 +512,30 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
       colNames = ['ID', ...colNames];
     }
 
+    // Update the grid to display the Interval column with values separated by commas.
     const gridCols: GridColDef[] = colNames.map((c: string) => {
       const field = c === 'ID' || c === 'Id' ? 'id' : c;
       const isActive = field === 'Active';
-      
+
       return {
         field,
         headerName: c,
         width: 160,
-        editable: editableCols.indexOf(c) !== -1 && field !== 'id',
-        renderCell: isActive ? (params) => (
+        editable: listName !== 'Master - Website' && editableCols.indexOf(c) !== -1 && field !== 'id',
+        renderCell: field === 'Interval' ? (params) => {
+          const value = params.value;
+          if (typeof value === 'string') {
+            try {
+              const parsed = JSON.parse(value);
+              if (Array.isArray(parsed)) {
+                return parsed.join(', '); // Display Interval values separated by commas
+              }
+            } catch (e) {
+              console.warn('Failed to parse Interval value:', value);
+            }
+          }
+          return value;
+        } : isActive ? (params) => (
           <Toggle
             checked={params.value === true}
             onChange={(_, checked) => {
@@ -527,6 +547,27 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
         type: isActive ? 'boolean' : undefined
       } as GridColDef;
     });
+
+    if (listName === 'Master - Website') {
+      gridCols.push({
+        field: 'action',
+        headerName: 'Action',
+        width: 120,
+        renderCell: (params) => (
+          <button
+            onClick={() => handleEditClick(params.row)}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: '#0A5691',
+            }}
+          >
+            ✏️ Edit
+          </button>
+        ),
+      });
+    }
 
     const gridRows: any[] = data.map((item: any, idx: number) => {
       const id = item.Id || item.ID || item.id || idx;
@@ -552,7 +593,13 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     editable.forEach((col: string) => {
       if (col === 'ID' || col === 'Id') return;
       const val = newRow[col] !== undefined ? newRow[col] : newRow[col.toLowerCase()];
-      if (val !== undefined) updatePayload[col] = val;
+
+      // Ensure "Interval" column is saved as JSON string or null
+      if (col === 'Interval') {
+        updatePayload[col] = Array.isArray(val) ? JSON.stringify(val) : null;
+      } else if (val !== undefined) {
+        updatePayload[col] = val;
+      }
     });
 
     try {
@@ -582,6 +629,11 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
         }
         return;
       }
+      if (col === 'Interval') {
+        const intervalValue = newItemValues[col];
+        payload[col] = Array.isArray(intervalValue) ? JSON.stringify(intervalValue) : null; // Ensure proper serialization
+        return;
+      }
       if (newItemValues[col] === undefined || newItemValues[col] === '') {
         missingFields.push(col);
       } else {
@@ -595,15 +647,23 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
     let duplicate = false;
     let duplicateField = '';
     if (data && data.length > 0) {
-      for (let i = 0; i < editable.length; i++) {
-        const col = editable[i];
-        if (col === 'ID' || col === 'Id' || col === 'Active') continue;
-        const value = payload[col];
-        if (value !== undefined && value !== '') {
-          if (data.some((item: any) => item[col] === value)) {
-            duplicate = true;
-            duplicateField = col;
-            break;
+      if (listName === 'Master - Website') {
+        const websiteName = payload['WebsiteName'];
+        if (websiteName && data.some((item: any) => item['WebsiteName'] === websiteName)) {
+          duplicate = true;
+          duplicateField = 'WebsiteName';
+        }
+      } else {
+        for (let i = 0; i < editable.length; i++) {
+          const col = editable[i];
+          if (col === 'ID' || col === 'Id' || col === 'Active') continue;
+          const value = payload[col];
+          if (value !== undefined && value !== '') {
+            if (data.some((item: any) => item[col] === value)) {
+              duplicate = true;
+              duplicateField = col;
+              break;
+            }
           }
         }
       }
@@ -619,12 +679,122 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
       setShowAdd(false);
       setNewItemValues({});
       setError(null);
-    } catch (err:any) {
+    } catch (err: any) {
       console.error('Failed to add item', err);
       setError(err?.message || String(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const FREQUENCY_OPTIONS = ['Day', 'TwiceDay', 'Week', 'Month'];
+  const WEEK_OPTIONS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const MONTH_OPTIONS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  const renderFrequencyTypeField = () => (
+    <div className="ldg-form-group">
+      <label className="ldg-form-label">Frequency Type</label>
+      <select
+        className="ldg-form-input"
+        value={newItemValues.FrequencyType || ''}
+        onChange={(e) => {
+          const newFrequencyType = e.target.value;
+          setNewItemValues((prev) => ({
+            ...prev,
+            FrequencyType: newFrequencyType,
+            Interval: [], // Clear Interval when Frequency Type changes
+          }));
+        }}
+      >
+        <option value="">Select Frequency Type</option>
+        {FREQUENCY_OPTIONS.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const renderIntervalField = () => {
+    if (newItemValues.FrequencyType === 'Week') {
+      return (
+        <FormControl fullWidth>
+          <InputLabel>Weekdays</InputLabel>
+          <Select
+            multiple
+            value={newItemValues.Interval || []}
+            onChange={(e) => {
+              const value = e.target.value;
+              setNewItemValues((prev) => ({ ...prev, Interval: typeof value === 'string' ? value.split(',') : value }));
+            }}
+            renderValue={(selected) =>
+              selected.length > 0 ? (selected as string[]).join(', ') : 'Select Weekdays'
+            }
+            MenuProps={{
+              PaperProps: {
+                style: {
+                  zIndex: 1300, // Ensure dropdown appears above the modal
+                },
+              },
+            }}
+          >
+            {WEEK_OPTIONS.map((option) => (
+              <MenuItem key={option} value={option}>
+                <Checkbox checked={(newItemValues.Interval || []).includes(option)} />
+                {option}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      );
+    }
+
+    if (newItemValues.FrequencyType === 'Month') {
+      return (
+        <FormControl fullWidth>
+          <InputLabel>Months</InputLabel>
+          <Select
+            multiple
+            value={newItemValues.Interval || []}
+            onChange={(e) => {
+              const value = e.target.value;
+              setNewItemValues((prev) => ({ ...prev, Interval: typeof value === 'string' ? value.split(',') : value }));
+            }}
+            renderValue={(selected) =>
+              selected.length > 0 ? (selected as string[]).join(', ') : 'Select Months'
+            }
+            MenuProps={{
+              PaperProps: {
+                style: {
+                  zIndex: 1300, // Ensure dropdown appears above the modal
+                },
+              },
+            }}
+          >
+            {MONTH_OPTIONS.map((option) => (
+              <MenuItem key={option} value={option}>
+                <Checkbox checked={(newItemValues.Interval || []).includes(option)} />
+                {option}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      );
+    }
+
+    return null;
+  };
+
+  // Ensure Interval data is set if it exists when editing an item, and log the data when the edit button is clicked.
+  const handleEditClick = (row: any) => {
+    console.log('Editing row:', row); // Log the data when the edit button is clicked
+
+    setEditItemValues({
+      ...row,
+      Interval: row.Interval ? (Array.isArray(row.Interval) ? row.Interval : JSON.parse(row.Interval)) : [], // Parse Interval if it exists
+    });
+    setShowEdit(true);
   };
 
   return (
@@ -659,12 +829,16 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
           </div>
         </div>
         <div>
-          {parseColumns(editableColsRaw).length > 0 && listName !== 'Master - Website' && (
+          {/* {parseColumns(editableColsRaw).length > 0 && listName !== 'Master - Website' && (
             <button className="ldg-btn ldg-btn-primary" onClick={() => setShowAdd(true)}>
               <FontAwesomeIcon icon={faPlus} />
               Add New
             </button>
-          )}
+          )} */}
+            <button className="ldg-btn ldg-btn-primary" onClick={() => setShowAdd(true)}>
+              <FontAwesomeIcon icon={faPlus} />
+              Add New
+            </button>
         </div>
       </div>
 
@@ -731,6 +905,12 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
               {error && <div className="ldg-error" style={{ marginBottom: 16 }}>{error}</div>}
               {parseColumns(editableColsRaw).map((col: string) => {
                 if (col === 'ID' || col === 'Id') return null;
+                if (listName === 'Master - Website' && col === 'FrequencyType') {
+                  return renderFrequencyTypeField();
+                }
+                if (listName === 'Master - Website' && col === 'Interval') {
+                  return renderIntervalField();
+                }
                 return (
                   <div key={col} className="ldg-form-group">
                     <label className="ldg-form-label">{col}</label>
@@ -740,9 +920,9 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
                         onChange={(_, checked) => setNewItemValues((s) => ({ ...s, [col]: checked }))}
                       />
                     ) : (
-                      <input 
-                        className="ldg-form-input" 
-                        value={newItemValues[col] || ''} 
+                      <input
+                        className="ldg-form-input"
+                        value={newItemValues[col] || ''}
                         onChange={(e) => setNewItemValues((s) => ({ ...s, [col]: e.target.value }))}
                         placeholder={`Enter ${col}`}
                       />
@@ -766,6 +946,228 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
               <button className="ldg-btn ldg-btn-primary" onClick={() => handleAddNew()}>
                 <FontAwesomeIcon icon={faSave} />
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showEdit && editItemValues && (
+        <div className="ldg-modal-overlay">
+          <div className="ldg-modal" style={{ position: 'relative' }}>
+            <div className="ldg-modal-header">
+              <h5>Edit Item</h5>
+              <button 
+                className="ldg-modal-close" 
+                onClick={() => {
+                  setShowEdit(false);
+                  setEditItemValues(null);
+                }}
+              >
+                ✖
+              </button>
+            </div>
+            <div className="ldg-modal-body">
+              {Object.keys(editItemValues).map((key) => {
+                if (key === 'id' || key === '__raw') return null; // Hide 'id' and '__raw'
+
+                if (key === 'FrequencyType') {
+                  return (
+                    <div key={key} className="ldg-form-group">
+                      <label className="ldg-form-label">{key}</label>
+                      <select
+                        className="ldg-form-input"
+                        value={editItemValues[key] || ''}
+                        onChange={(e) => {
+                          const newFrequencyType = e.target.value;
+                          setEditItemValues((prev) => ({
+                            ...prev,
+                            FrequencyType: newFrequencyType,
+                            Interval: [], // Clear Interval when Frequency Type changes
+                          }));
+                        }}
+                      >
+                        <option value="">Select Frequency Type</option>
+                        {FREQUENCY_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                }
+
+                if (key === 'Interval') {
+                  if (editItemValues.FrequencyType === 'Week') {
+                    return (
+                      <FormControl fullWidth key={key} className="ldg-form-group">
+                        <InputLabel>Weekdays</InputLabel>
+                        <Select
+                          multiple
+                          value={Array.isArray(editItemValues[key]) ? editItemValues[key] : []} // Ensure value is always an array
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setEditItemValues((prev) => ({
+                              ...prev,
+                              Interval: typeof value === 'string' ? value.split(',') : value,
+                            }));
+                          }}
+                          renderValue={(selected) =>
+                            Array.isArray(selected) && selected.length > 0
+                              ? selected.join(', ') // Safely join array values
+                              : 'Select Weekdays'
+                          }
+                          MenuProps={{
+                            PaperProps: {
+                              style: {
+                                zIndex: 1300, // Ensure dropdown appears above the modal
+                              },
+                            },
+                          }}
+                        >
+                          {WEEK_OPTIONS.map((option) => (
+                            <MenuItem key={option} value={option}>
+                              <Checkbox checked={(editItemValues[key] || []).includes(option)} />
+                              {option}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    );
+                  }
+
+                  if (editItemValues.FrequencyType === 'Month') {
+                    return (
+                      <FormControl fullWidth key={key} className="ldg-form-group">
+                        <InputLabel>Months</InputLabel>
+                        <Select
+                          multiple
+                          value={Array.isArray(editItemValues[key]) ? editItemValues[key] : []} // Ensure value is always an array
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setEditItemValues((prev) => ({
+                              ...prev,
+                              Interval: typeof value === 'string' ? value.split(',') : value,
+                            }));
+                          }}
+                          renderValue={(selected) =>
+                            Array.isArray(selected) && selected.length > 0
+                              ? selected.join(', ') // Safely join array values
+                              : 'Select Months'
+                          }
+                          MenuProps={{
+                            PaperProps: {
+                              style: {
+                                zIndex: 1300, // Ensure dropdown appears above the modal
+                              },
+                            },
+                          }}
+                        >
+                          {MONTH_OPTIONS.map((option) => (
+                            <MenuItem key={option} value={option}>
+                              <Checkbox checked={(editItemValues[key] || []).includes(option)} />
+                              {option}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    );
+                  }
+
+                  return null;
+                }
+
+                if (key === 'Active') {
+                  return (
+                    <div key={key} className="ldg-form-group">
+                      <label className="ldg-form-label">{key}</label>
+                      <Toggle
+                        checked={editItemValues[key] === true}
+                        onChange={(_, checked) => {
+                          setEditItemValues((prev) => ({ ...prev, [key]: checked }));
+                        }}
+                      />
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={key} className="ldg-form-group">
+                    <label className="ldg-form-label">{key}</label>
+                    <input
+                      className="ldg-form-input"
+                      type="text"
+                      value={editItemValues[key] || ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setEditItemValues((prev) => ({ ...prev, [key]: value }));
+                      }}
+                      disabled={key === 'WebsiteName' || key === 'WebURL'} // Disable 'WebsiteName' and 'WebURL'
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="ldg-modal-footer">
+              <button 
+                className="ldg-btn ldg-btn-secondary" 
+                onClick={() => {
+                  setShowEdit(false);
+                  setEditItemValues(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button 
+                className="ldg-btn ldg-btn-primary" 
+                onClick={async () => {
+                  // Show updating state
+                  setLoading(true);
+                  try {
+                    // Update the data in the list
+                    // const updatedRow = { ...editItemValues };
+
+                    // Ensure that the listName is a string before calling the update method.
+                    if (!listName) {
+                      throw new Error('List name is required to update the item.');
+                    }
+                    // Update the logic to avoid updating the `id` field and ensure other fields are updated based on the `id`.
+                    const updatePayload: Record<string, any> = {};
+                    const editable = parseColumns(editableColsRaw);
+                    editable.forEach((col: string) => {
+                      if (col === 'ID' || col === 'Id') return; // Skip updating the `id` field
+                      const val = editItemValues[col] !== undefined ? editItemValues[col] : editItemValues[col.toLowerCase()];
+
+                      // Ensure "Interval" column is saved as JSON string or null
+                      if (col === 'Interval') {
+                        updatePayload[col] = Array.isArray(val) ? JSON.stringify(val) : null;
+                      } else if (val !== undefined) {
+                        updatePayload[col] = val;
+                      }
+                    });
+
+                    try {
+                      if (!listName) {
+                        throw new Error('List name is required to update the item.');
+                      }
+                      await sp.web.lists.getByTitle(listName).items.getById(editItemValues.id).update(updatePayload);
+                      setRows((prev) => prev.map((row) => (row.id === editItemValues.id ? { ...row, ...updatePayload } : row)));
+                      setShowEdit(false);
+                      setEditItemValues(null);
+                    } catch (err) {
+                      console.error('Failed to update item', err);
+                    } finally {
+                      setLoading(false);
+                    }
+                  } catch (err) {
+                    console.error('Failed to update item', err);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                {loading ? 'Updating...' : 'Save'}
               </button>
             </div>
           </div>
