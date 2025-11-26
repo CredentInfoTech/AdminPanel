@@ -30,6 +30,8 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
   onBack,
 }) => {
   console.log(props, "Props in Group Manager");
+  console.log(groupDetail, "Group Detail in Group Manager");
+  
 
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -392,6 +394,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
   //     }
   //   };
 
+  /*
   const handleAdd = async () => {
   if (!selectedUsers || selectedUsers.length === 0) {
     message.warning("Please select at least one user");
@@ -480,6 +483,126 @@ console.log(user, "Adding User");
     setSelectedUsers([]);
     await fetchUsers();
     onUserChanged?.();
+  } catch (e: any) {
+    console.error(e);
+    message.error(e.message || "Failed to add user");
+  } finally {
+    setLoading(false);
+  }
+};*/
+
+const handleAdd = async () => {
+  if (!selectedUsers || selectedUsers.length === 0) {
+    message.warning("Please select at least one user");
+    return;
+  }
+
+  // 🔹 Check duplicates inside 'users' array
+  const existingLoginNames = users.map((u: any) => u.LoginName);
+  const alreadyExist = selectedUsers.filter(
+    (u) => existingLoginNames.indexOf(u.loginName) !== -1
+  );
+
+  if (alreadyExist.length > 0) {
+    message.warning(
+      `User(s) already exist: ${alreadyExist.map((u) => u.text).join(", ")}`
+    );
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    // --------------------------------------------
+    // ✅ 1️⃣ Check If Any Selected User Is Already "In-Progress" for SAME GROUP
+    // --------------------------------------------
+
+    const emailsToCheck = selectedUsers.map((u) =>
+      u.Email.toLowerCase()
+    );
+
+    const inProgressItems = await sp.web.lists
+      .getByTitle(operationalList)
+      .items.filter(
+        `IsUnderProcess eq 'In-Progress' 
+         and Status eq 'Added' 
+         and Title eq '${groupName}'` // 🔥 CHECK SAME GROUP NAME
+      )
+      .get();
+
+    const alreadyInProgress = inProgressItems.filter((item: any) =>
+      item.UsersEmail?.split(";")
+        .map((email: string) => email.trim().toLowerCase())
+        .some((email: string) => emailsToCheck.indexOf(email) !== -1)
+    );
+
+    if (alreadyInProgress.length > 0) {
+      const namesInProgress = alreadyInProgress
+        .map((i: any) => i.UsersName)
+        .join(", ");
+
+      message.warning(
+        `The following user(s) are already being added to this group: ${namesInProgress}. Please wait until the current process completes.`
+      );
+
+      setLoading(false);
+      return;
+    }
+
+    // --------------------------------------------
+    // ✅ 2️⃣ Add Users to SharePoint Group (Optional)
+    // --------------------------------------------
+    for (const user of selectedUsers) {
+      console.log(user, "Adding User");
+      // await GM.addUserToGroup(groupName, user.loginName);
+    }
+
+    // --------------------------------------------
+    // ✅ 3️⃣ Resolve SharePoint User IDs
+    // --------------------------------------------
+    const resolvedUsers = await Promise.all(
+      selectedUsers.map(async (u) => {
+        try {
+          const userObj = await sp.web.ensureUser(u.loginName);
+          return userObj.data.Id;
+        } catch (err) {
+          console.error(`Failed to resolve user: ${u.loginName}`, err);
+          return null;
+        }
+      })
+    );
+
+    const validUserIds = resolvedUsers.filter((id) => id !== null);
+
+    // --------------------------------------------
+    // ✅ 4️⃣ Add Operational Log Entry
+    // --------------------------------------------
+    const data = {
+      Title: groupName,
+      UsersId: { results: validUserIds },
+      UsersName: selectedUsers.map((u) => u.text).join("; "),
+      UsersEmail: selectedUsers.map((u) => u.Email).join("; "),
+      Status: "Added",
+      IsUnderProcess: "In-Progress",
+      RunWF: "Yes",
+      Application : groupDetail?.meta?.Application || "",
+    };
+
+    const response = await sp.web.lists
+      .getByTitle(operationalList)
+      .items.add(data);
+
+    console.log(response, "Add User Log");
+
+    // --------------------------------------------
+    // ✅ 5️⃣ Final UI Updates
+    // --------------------------------------------
+    message.success("Please be patient, the user(s) will be added shortly");
+
+    setSelectedUsers([]);
+    await fetchUsers();
+    onUserChanged?.();
+
   } catch (e: any) {
     console.error(e);
     message.error(e.message || "Failed to add user");

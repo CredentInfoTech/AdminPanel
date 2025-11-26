@@ -36,26 +36,44 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 /*eslint-disable @typescript-eslint/no-use-before-define */
 /*eslint-disable  @typescript-eslint/explicit-function-return-type */
 /*eslint-disable prefer-const */
-import * as React from 'react';
-import { useEffect, useState } from 'react';
-import { DataGrid, GridColDef, GridRowsProp } from '@mui/x-data-grid';
-import { Toggle } from '@fluentui/react/lib/Toggle';
-import '@pnp/sp/webs';
-import '@pnp/sp/lists';
-import '@pnp/sp/items';
-import '@pnp/sp/fields';
-import { sp } from '@pnp/sp/presets/all';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faTimes, faSave, faDatabase, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
-import { Checkbox,MenuItem, Select, InputLabel, FormControl } from '@mui/material';
-
+import * as React from "react";
+import { useEffect, useState } from "react";
+import { DataGrid, GridColDef, GridRowsProp } from "@mui/x-data-grid";
+import { Toggle } from "@fluentui/react/lib/Toggle";
+import "@pnp/sp/webs";
+import "@pnp/sp/lists";
+import "@pnp/sp/items";
+import "@pnp/sp/fields";
+import { sp } from "@pnp/sp/presets/all";
+import {
+  faPlus,
+  faTimes,
+  faSave,
+  faDatabase,
+  faArrowLeft,
+} from "@fortawesome/free-solid-svg-icons";
+import {
+  Checkbox,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
+} from "@mui/material";
+import OutlinedInput from "@mui/material/OutlinedInput";
+import ListItemText from "@mui/material/ListItemText";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faEdit } from "@fortawesome/free-solid-svg-icons";
 export interface IListDataGridProps {
   props: any;
   listName?: string;
   listDetails?: any;
 }
 
-export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, listDetails }) => {
+export const ListDataGrid: React.FC<IListDataGridProps> = ({
+  props,
+  listName,
+  listDetails,
+}) => {
   // Add a back button handler prop if needed in the future
   // const { onBack } = props || {};
   const [loading, setLoading] = useState<boolean>(false);
@@ -65,9 +83,12 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({ props, listName, li
   const [columns, setColumns] = useState<GridColDef[]>([]);
   const [showAdd, setShowAdd] = useState<boolean>(false);
   const [newItemValues, setNewItemValues] = useState<Record<string, any>>({});
-  const [editItemValues, setEditItemValues] = useState<Record<string, any> | null>(null);
+  const [editItemValues, setEditItemValues] = useState<Record<
+    string,
+    any
+  > | null>(null);
   const [showEdit, setShowEdit] = useState<boolean>(false);
-console.log("List Grid Props",props);
+  console.log("List Grid Props", props);
 
   // Inject enhanced styles
   useEffect(() => {
@@ -418,12 +439,15 @@ console.log("List Grid Props",props);
   }, []);
 
   const parseColumns = (cols: any) => {
-    if (!cols) return ['Title'];
+    if (!cols) return ["Title"];
     if (Array.isArray(cols)) return cols;
-    if (typeof cols === 'string') {
-      return cols.split(',').map((c) => c.trim()).filter((c) => c.length > 0);
+    if (typeof cols === "string") {
+      return cols
+        .split(",")
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0);
     }
-    return ['Title'];
+    return ["Title"];
   };
 
   const fetchListItems = async (listTitle: string, columns: any) => {
@@ -431,11 +455,14 @@ console.log("List Grid Props",props);
       setLoading(true);
       setError(null);
       const selectCols = parseColumns(columns);
-      const selectStr = selectCols.join(',');
-      const items = await sp.web.lists.getByTitle(listTitle).items.select(selectStr).get();
+      const selectStr = selectCols.join(",");
+      const items = await sp.web.lists
+        .getByTitle(listTitle)
+        .items.select(selectStr)
+        .get();
       setData(items || []);
     } catch (err: any) {
-      console.error('Error fetching list items', err);
+      console.error("Error fetching list items", err);
       setError(err?.message || String(err));
       setData(null);
     } finally {
@@ -447,7 +474,9 @@ console.log("List Grid Props",props);
     try {
       setLoading(true);
       setError(null);
-      const groups: any[] = await sp.web.siteGroups.filter(`Title eq '${groupName.replace(/'/g, "''")}'`).get();
+      const groups: any[] = await sp.web.siteGroups
+        .filter(`Title eq '${groupName.replace(/'/g, "''")}'`)
+        .get();
       if (!groups || groups.length === 0) {
         setData([]);
         return;
@@ -457,11 +486,11 @@ console.log("List Grid Props",props);
       try {
         users = await sp.web.siteGroups.getById(group.Id).users.get();
       } catch (uErr) {
-        console.warn('Could not fetch users for group', uErr);
+        console.warn("Could not fetch users for group", uErr);
       }
       setData([{ ...group, users }]);
     } catch (err: any) {
-      console.error('Error fetching group details', err);
+      console.error("Error fetching group details", err);
       setError(err?.message || String(err));
       setData(null);
     } finally {
@@ -472,21 +501,33 @@ console.log("List Grid Props",props);
   useEffect(() => {
     if (!listName || !listDetails) return;
 
-    const typeField = (listDetails.meta && (listDetails.meta.Types || listDetails.meta.Type)) || listDetails.Types || listDetails.Type || listDetails.typeName || '';
-    const columnsField = (listDetails.meta && (listDetails.meta.Columns || listDetails.meta.EditableColumns)) || listDetails.Columns || listDetails.EditableColumns || '';
+    const typeField =
+      (listDetails.meta && (listDetails.meta.Types || listDetails.meta.Type)) ||
+      listDetails.Types ||
+      listDetails.Type ||
+      listDetails.typeName ||
+      "";
+    const columnsField =
+      (listDetails.meta &&
+        (listDetails.meta.Columns || listDetails.meta.EditableColumns)) ||
+      listDetails.Columns ||
+      listDetails.EditableColumns ||
+      "";
 
-    const typeNormalized = (typeField || '').toString();
+    const typeNormalized = (typeField || "").toString();
 
-    const listLike = ['Types', 'List', 'Lists', 'Type', 'TypesList'];
+    const listLike = ["Types", "List", "Lists", "Type", "TypesList"];
     const isListCase = listLike.indexOf(typeNormalized) !== -1;
-    const isGroupCase = typeNormalized === 'Group';
+    const isGroupCase = typeNormalized === "Group";
 
     if (isListCase) {
-      fetchListItems(listName, columnsField || 'Title');
+      fetchListItems(listName, columnsField || "Title");
     } else if (isGroupCase) {
       fetchGroupDetail(listName);
     } else {
-      fetchListItems(listName, columnsField || 'Title').catch(() => fetchGroupDetail(listName));
+      fetchListItems(listName, columnsField || "Title").catch(() =>
+        fetchGroupDetail(listName)
+      );
     }
   }, [listName, listDetails]);
 
@@ -499,204 +540,444 @@ console.log("List Grid Props",props);
 
     const sample = data[0] || {};
 
-    const editableColsRaw = (listDetails && ((listDetails.meta && listDetails.meta.EditableColumns) || listDetails.EditableColumns)) || '';
+    const editableColsRaw =
+      (listDetails &&
+        ((listDetails.meta && listDetails.meta.EditableColumns) ||
+          listDetails.EditableColumns)) ||
+      "";
     const editableCols = parseColumns(editableColsRaw).map((c: string) => c);
 
-    const columnsField = (listDetails && ((listDetails.meta && listDetails.meta.Columns) || listDetails.Columns)) || '';
+    const columnsField =
+      (listDetails &&
+        ((listDetails.meta && listDetails.meta.Columns) ||
+          listDetails.Columns)) ||
+      "";
     let colNames = parseColumns(columnsField);
     if (!colNames || colNames.length === 0) {
-      colNames = Object.keys(sample).filter((k) => k !== 'raw');
+      colNames = Object.keys(sample).filter((k) => k !== "raw");
     }
 
-    if (colNames.indexOf('ID') === -1 && colNames.indexOf('Id') === -1) {
-      colNames = ['ID', ...colNames];
+    if (colNames.indexOf("ID") === -1 && colNames.indexOf("Id") === -1) {
+      colNames = ["ID", ...colNames];
     }
+
+    const renderHyperlink = (url: string, description: string) => (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ color: "#0A5691", textDecoration: "none" }}
+      >
+        {description || url}
+      </a>
+    );
 
     // Update the grid to display the Interval column with values separated by commas.
-    const gridCols: GridColDef[] = colNames.map((c: string) => {
-      const field = c === 'ID' || c === 'Id' ? 'id' : c;
-      const isActive = field === 'Active';
+    const gridCols: GridColDef[] = colNames.map((c: string, index: number) => {
+      const field = c === "ID" || c === "Id" ? "id" : c;
+      const isActive = field === "Active";
+
+      if (field === "id") {
+        return {
+          field: "sno",
+          headerName: "S.No",
+          width: 100,
+          valueGetter: (params) =>
+            params.api.getRowIndexRelativeToVisibleRows(params.id) + 1, // Generate serial number using visible row index
+        };
+      }
 
       return {
         field,
         headerName: c,
         width: 160,
-        editable: listName !== 'Master - Website' && editableCols.indexOf(c) !== -1 && field !== 'id',
-        renderCell: field === 'Interval' ? (params) => {
-          const value = params.value;
-          if (typeof value === 'string') {
-            try {
-              const parsed = JSON.parse(value);
-              if (Array.isArray(parsed)) {
-                return parsed.join(', '); // Display Interval values separated by commas
+        editable:
+          listName !== "Master - Website" &&
+          editableCols.indexOf(c) !== -1 &&
+          field !== "id",
+        renderCell:
+          field === "WebsiteURL"
+            ? (params) => {
+                const value = params.value;
+                if (value && typeof value === "object" && value.Url) {
+                  return renderHyperlink(value.Url, value.Description);
+                }
+                return value;
               }
-            } catch (e) {
-              console.warn('Failed to parse Interval value:', value);
-            }
-          }
-          return value;
-        } : isActive ? (params) => (
-          <Toggle
-            checked={params.value === true}
-            onChange={(_, checked) => {
-              const newRow = { ...params.row, Active: checked };
-              processRowUpdate(newRow);
-            }}
-          />
-        ) : undefined,
-        type: isActive ? 'boolean' : undefined
+            : field === "Interval"
+            ? (params) => {
+                const value = params.value;
+                // Avoid using startsWith/endsWith to support older TS lib targets — use char access instead
+                if (
+                  typeof value === "string" &&
+                  value.length >= 2 &&
+                  value.charAt(0) === "[" &&
+                  value.charAt(value.length - 1) === "]"
+                ) {
+                  try {
+                    const parsed = JSON.parse(value);
+                    if (Array.isArray(parsed)) {
+                      return parsed.join(", "); // Convert array to comma-separated string in the grid view
+                    }
+                  } catch (e) {
+                    console.error("Failed to parse Interval value:", value);
+                  }
+                }
+                return value;
+              }
+            : isActive
+            ? (params) => (
+                <Toggle
+                  checked={params.value === true}
+                  onChange={(_, checked) => {
+                    const newRow = { ...params.row, Active: checked };
+                    processRowUpdate(newRow);
+                  }}
+                />
+              )
+            : undefined,
+        type: isActive ? "boolean" : undefined,
       } as GridColDef;
     });
 
-    if (listName === 'Master - Website') {
+    if (listName === "Master - Website") {
       gridCols.push({
-        field: 'action',
-        headerName: 'Action',
+        field: "action",
+        headerName: "Action",
         width: 120,
         renderCell: (params) => (
           <button
             onClick={() => handleEditClick(params.row)}
             style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#0A5691',
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "#fff",
+              backgroundColor: "#0A5691",
+              padding: 8,
+              borderRadius: 6,
+              textAlign: "center",
+              alignItems: "center",
+              display: "flex",
+              justifyContent: "center",
             }}
           >
-            ✏️ Edit
+            <FontAwesomeIcon icon={faEdit} style={{ height: 20 }} />
           </button>
         ),
       });
     }
 
-    const gridRows: any[] = data.map((item: any, idx: number) => {
-      const id = item.Id || item.ID || item.id || idx;
-      const row: any = { id };
-      colNames.forEach((c: string) => {
-        if (c === 'ID' || c === 'Id') return;
-        row[c] = item[c] !== undefined ? item[c] : (item[c.toLowerCase()] !== undefined ? item[c.toLowerCase()] : '');
-      });
-      row.__raw = item;
-      return row;
-    });
+    const gridRows: any[] = data
+      .map((item: any, idx: number) => {
+        const id = item.Id || item.ID || item.id || idx;
+        const row: any = { id };
+        colNames.forEach((c: string) => {
+          if (c === "ID" || c === "Id") {
+            row[c] = id;
+          } else if (c === "WebsiteURL" && item[c]) {
+            row[c] = item[c];
+          } else if (c === "Interval" && Array.isArray(item[c])) {
+            row[c] = item[c].join(", "); // Convert array to comma-separated string
+          } else {
+            row[c] = item[c];
+          }
+        });
+        row.__raw = item;
+        return row;
+      })
+      .sort((a, b) => b.id - a.id); // Sort rows by ID in descending order
 
     setColumns(gridCols);
     setRows(gridRows as GridRowsProp);
   }, [data, listDetails]);
 
-  const editableColsRaw = (listDetails && ((listDetails.meta && listDetails.meta.EditableColumns) || listDetails.EditableColumns)) || '';
+  const editableColsRaw =
+    (listDetails &&
+      ((listDetails.meta && listDetails.meta.EditableColumns) ||
+        listDetails.EditableColumns)) ||
+    "";
 
   const processRowUpdate = async (newRow: any) => {
-    if (!listName) throw new Error('No list selected');
+    if (!listName) throw new Error("No list selected");
     const updatePayload: Record<string, any> = {};
     const editable = parseColumns(editableColsRaw);
     editable.forEach((col: string) => {
-      if (col === 'ID' || col === 'Id') return;
-      const val = newRow[col] !== undefined ? newRow[col] : newRow[col.toLowerCase()];
+      if (col === "ID" || col === "Id") return;
+      const val =
+        newRow[col] !== undefined ? newRow[col] : newRow[col.toLowerCase()];
 
-      // Ensure "Interval" column is saved as JSON string or null
-      if (col === 'Interval') {
+      if (col === "Interval") {
         updatePayload[col] = Array.isArray(val) ? JSON.stringify(val) : null;
+      } else if (col === "WebsiteURL" && val) {
+        updatePayload[col] = {
+          Url: val.Url || val,
+          Description: val.Description || val.Url || val,
+        };
       } else if (val !== undefined) {
         updatePayload[col] = val;
       }
     });
 
     try {
-      await sp.web.lists.getByTitle(listName).items.getById(newRow.id).update(updatePayload);
-      setRows((prev) => prev.map((r:any) => (r.id === newRow.id ? newRow : r)));
+      await sp.web.lists
+        .getByTitle(listName)
+        .items.getById(newRow.id)
+        .update(updatePayload);
+      setRows((prev) =>
+        prev.map((r: any) => (r.id === newRow.id ? newRow : r))
+      );
       return newRow;
-    } catch (err:any) {
-      console.error('Failed to update item', err);
+    } catch (err: any) {
+      console.error("Failed to update item", err);
       throw err;
     }
   };
 
+  // const handleAddNew = async () => {
+  //   if (!listName) return;
+  //   const payload: Record<string, any> = {};
+  //   const editable = parseColumns(editableColsRaw);
+  //   let missingFields: string[] = [];
+  //   editable.forEach((col: string) => {
+  //     if (col === 'ID' || col === 'Id') return;
+  //     if (col === 'Active' && newItemValues[col] === undefined) {
+  //       payload[col] = true;
+  //       return;
+  //     }
+  //     if (col === 'Active') {
+  //       if (newItemValues[col] !== undefined) {
+  //         payload[col] = newItemValues[col];
+  //       }
+  //       return;
+  //     }
+  //     if (col === 'Interval') {
+  //       const intervalValue = newItemValues[col];
+  //       payload[col] = Array.isArray(intervalValue) ? JSON.stringify(intervalValue) : null;
+  //       return;
+  //     }
+  //     if (col === 'WebsiteURL' && newItemValues[col]) {
+  //       payload[col] = {
+  //         Url: newItemValues[col].Url || newItemValues[col],
+  //         Description: newItemValues[col].Description || newItemValues[col].Url || newItemValues[col]
+  //       };
+  //       return;
+  //     }
+  //     if (newItemValues[col] === undefined || newItemValues[col] === '') {
+  //       missingFields.push(col);
+  //     } else {
+  //       payload[col] = newItemValues[col];
+  //     }
+  //   });
+  //   if (missingFields.length > 0) {
+  //     setError('Please fill required fields: ' + missingFields.join(', '));
+  //     return;
+  //   }
+
+  //   let duplicate = false;
+  //   let duplicateField = '';
+  //   if (data && data.length > 0) {
+  //     const websiteName = payload['WebsiteName'];
+  //     const websiteURL = payload['WebsiteURL'];
+  //     if (websiteName && data.some((item: any) => item['WebsiteName']?.toLowerCase() === websiteName.toLowerCase())) {
+  //       duplicate = true;
+  //       duplicateField = 'WebsiteName';
+  //     } else if (websiteURL && data.some((item: any) => item['WebsiteURL']?.Url?.toLowerCase() === websiteURL.Url.toLowerCase())) {
+  //       duplicate = true;
+  //       duplicateField = 'WebsiteURL';
+  //     }
+  //   }
+
+  //   if (duplicate) {
+  //     setError('Duplicate value found for: ' + duplicateField);
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true);
+  //     await sp.web.lists.getByTitle(listName).items.add(payload);
+  //     await fetchListItems(
+  //       listName,
+  //       (listDetails &&
+  //         ((listDetails.meta && listDetails.meta.Columns) ||
+  //           listDetails.Columns)) ||
+  //         'Title'
+  //     );
+  //     setShowAdd(false);
+  //     setNewItemValues({});
+  //     setError(null);
+  //   } catch (err: any) {
+  //     console.error('Failed to add item', err);
+  //     setError(err?.message || String(err));
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // Utility: Clean text by trimming & converting multiple spaces to single
+  const cleanText = (value: any) => {
+    if (typeof value !== "string") return value;
+    return value.trim().replace(/\s+/g, " ");
+  };
+
   const handleAddNew = async () => {
     if (!listName) return;
+
     const payload: Record<string, any> = {};
     const editable = parseColumns(editableColsRaw);
+
     let missingFields: string[] = [];
+
     editable.forEach((col: string) => {
-      if (col === 'ID' || col === 'Id') return;
-      if (col === 'Active' && newItemValues[col] === undefined) {
-        payload[col] = true;
+      if (col === "ID" || col === "Id") return;
+
+      let rawValue = newItemValues[col];
+      let cleanedValue =
+        typeof rawValue === "string" ? cleanText(rawValue) : rawValue;
+
+      // -------------------------
+      // ✅ Handle "Active" column
+      // -------------------------
+      if (col === "Active") {
+        payload[col] = rawValue === undefined ? true : cleanedValue;
         return;
       }
-      if (col === 'Active') {
-        if (newItemValues[col] !== undefined) {
-          payload[col] = newItemValues[col];
-        }
+
+      // -------------------------
+      // ✅ Handle "Interval" JSON ARRAY field
+      // -------------------------
+      if (col === "Interval") {
+        payload[col] = Array.isArray(rawValue)
+          ? JSON.stringify(rawValue)
+          : null;
         return;
       }
-      if (col === 'Interval') {
-        const intervalValue = newItemValues[col];
-        payload[col] = Array.isArray(intervalValue) ? JSON.stringify(intervalValue) : null; // Ensure proper serialization
+
+      // ------- Handle URL field ----- //
+      if (col === "WebsiteURL" && cleanedValue) {
+        payload[col] = {
+          Url: cleanText(cleanedValue.Url || cleanedValue),
+          Description: cleanText(
+            cleanedValue.Description || cleanedValue.Url || String(cleanedValue)
+          ),
+        };
         return;
       }
-      if (newItemValues[col] === undefined || newItemValues[col] === '') {
+
+      // ----- Required Field Check (after cleaning) ----- //
+      if (
+        cleanedValue === undefined ||
+        cleanedValue === null ||
+        cleanedValue === ""
+      ) {
         missingFields.push(col);
-      } else {
-        payload[col] = newItemValues[col];
+        return;
       }
+
+      payload[col] = cleanedValue;
     });
+
+    // ---- Missing Fields Error ----//
     if (missingFields.length > 0) {
-      setError('Please fill required fields: ' + missingFields.join(', '));
+      setError(
+        "Please fill required fields: " +
+          missingFields.map((f) => `'${f}'`).join(", ")
+      );
       return;
     }
+
+    // ---- Duplicate Checks (using cleaned data) ----//
     let duplicate = false;
-    let duplicateField = '';
+    let duplicateField = "";
+
     if (data && data.length > 0) {
-      if (listName === 'Master - Website') {
-        const websiteName = payload['WebsiteName'];
-        if (websiteName && data.some((item: any) => item['WebsiteName'] === websiteName)) {
-          duplicate = true;
-          duplicateField = 'WebsiteName';
-        }
-      } else {
-        for (let i = 0; i < editable.length; i++) {
-          const col = editable[i];
-          if (col === 'ID' || col === 'Id' || col === 'Active') continue;
-          const value = payload[col];
-          if (value !== undefined && value !== '') {
-            if (data.some((item: any) => item[col] === value)) {
-              duplicate = true;
-              duplicateField = col;
-              break;
-            }
-          }
-        }
+      const websiteName = payload["WebsiteName"];
+      const websiteURL = payload["WebsiteURL"];
+
+      if (
+        websiteName &&
+        data.some(
+          (item: any) =>
+            cleanText(item["WebsiteName"])?.toLowerCase() ===
+            websiteName.toLowerCase()
+        )
+      ) {
+        duplicate = true;
+        duplicateField = "WebsiteName";
+      } else if (
+        websiteURL &&
+        data.some(
+          (item: any) =>
+            cleanText(item["WebsiteURL"]?.Url)?.toLowerCase() ===
+            websiteURL.Url.toLowerCase()
+        )
+      ) {
+        duplicate = true;
+        duplicateField = "WebsiteURL";
       }
     }
+
     if (duplicate) {
-      setError('Duplicate value found for field: ' + duplicateField);
+      setError("Duplicate value found for: " + duplicateField);
       return;
     }
+
+    // ---- Submit to SharePoint ----//
     try {
       setLoading(true);
+
       await sp.web.lists.getByTitle(listName).items.add(payload);
-      await fetchListItems(listName, (listDetails && ((listDetails.meta && listDetails.meta.Columns) || listDetails.Columns)) || 'Title');
+
+      await fetchListItems(
+        listName,
+        (listDetails &&
+          ((listDetails.meta && listDetails.meta.Columns) ||
+            listDetails.Columns)) ||
+          "Title"
+      );
+
       setShowAdd(false);
       setNewItemValues({});
       setError(null);
     } catch (err: any) {
-      console.error('Failed to add item', err);
+      console.error("Failed to add item", err);
       setError(err?.message || String(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const FREQUENCY_OPTIONS = ['Day', 'TwiceDay', 'Week', 'Month'];
-  const WEEK_OPTIONS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const MONTH_OPTIONS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const FREQUENCY_OPTIONS = ["Day", "TwiceDay", "Week", "Month"];
+  const WEEK_OPTIONS = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+  ];
+  const MONTH_OPTIONS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 
   const renderFrequencyTypeField = () => (
     <div className="ldg-form-group">
       <label className="ldg-form-label">Frequency Type</label>
       <select
         className="ldg-form-input"
-        value={newItemValues.FrequencyType || ''}
+        value={newItemValues.FrequencyType || ""}
         onChange={(e) => {
           const newFrequencyType = e.target.value;
           setNewItemValues((prev) => ({
@@ -716,70 +997,86 @@ console.log("List Grid Props",props);
     </div>
   );
 
+  const MenuProps = {
+    PaperProps: {
+      style: {
+        maxHeight: 48 * 4.5 + 8,
+        width: 250,
+      },
+    },
+  };
+
+  const renderMultiSelectField = (
+    options: string[],
+    label: string,
+    selectedValues: string[],
+    onChange: (value: string[]) => void
+  ) => (
+    <FormControl fullWidth>
+      <InputLabel>{label}</InputLabel>
+      <Select
+        multiple
+        value={selectedValues}
+        onChange={(e) => {
+          const value = e.target.value;
+          onChange(typeof value === "string" ? value.split(",") : value);
+        }}
+        input={<OutlinedInput label={label} />}
+        renderValue={(selected) =>
+          selected.length > 0 ? selected.join(", ") : `Select ${label}`
+        }
+        MenuProps={MenuProps}
+      >
+        {options.map((option) => (
+          <MenuItem key={option} value={option}>
+            <Checkbox checked={selectedValues.indexOf(option) !== -1} />
+            <ListItemText primary={option} />
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+
   const renderIntervalField = () => {
-    if (newItemValues.FrequencyType === 'Week') {
-      return (
-        <FormControl fullWidth>
-          <InputLabel>Weekdays</InputLabel>
-          <Select
-            multiple
-            value={newItemValues.Interval || []}
-            onChange={(e) => {
-              const value = e.target.value;
-              setNewItemValues((prev) => ({ ...prev, Interval: typeof value === 'string' ? value.split(',') : value }));
-            }}
-            renderValue={(selected) =>
-              selected.length > 0 ? (selected as string[]).join(', ') : 'Select Weekdays'
-            }
-            MenuProps={{
-              PaperProps: {
-                style: {
-                  zIndex: 1300, // Ensure dropdown appears above the modal
-                },
-              },
-            }}
-          >
-            {WEEK_OPTIONS.map((option) => (
-              <MenuItem key={option} value={option}>
-                <Checkbox checked={(newItemValues.Interval || []).includes(option)} />
-                {option}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+    if (newItemValues.FrequencyType === "Week") {
+      return renderMultiSelectField(
+        WEEK_OPTIONS,
+        "Weekdays",
+        newItemValues.Interval || [],
+        (value) => setNewItemValues((prev) => ({ ...prev, Interval: value }))
       );
     }
 
-    if (newItemValues.FrequencyType === 'Month') {
-      return (
-        <FormControl fullWidth>
-          <InputLabel>Months</InputLabel>
-          <Select
-            multiple
-            value={newItemValues.Interval || []}
-            onChange={(e) => {
-              const value = e.target.value;
-              setNewItemValues((prev) => ({ ...prev, Interval: typeof value === 'string' ? value.split(',') : value }));
-            }}
-            renderValue={(selected) =>
-              selected.length > 0 ? (selected as string[]).join(', ') : 'Select Months'
-            }
-            MenuProps={{
-              PaperProps: {
-                style: {
-                  zIndex: 1300, // Ensure dropdown appears above the modal
-                },
-              },
-            }}
-          >
-            {MONTH_OPTIONS.map((option) => (
-              <MenuItem key={option} value={option}>
-                <Checkbox checked={(newItemValues.Interval || []).includes(option)} />
-                {option}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+    if (newItemValues.FrequencyType === "Month") {
+      return renderMultiSelectField(
+        MONTH_OPTIONS,
+        "Months",
+        newItemValues.Interval || [],
+        (value) => setNewItemValues((prev) => ({ ...prev, Interval: value }))
+      );
+    }
+
+    return null;
+  };
+
+  const renderEditIntervalField = (key: string) => {
+    if (!editItemValues) return null;
+
+    if (editItemValues.FrequencyType === "Week") {
+      return renderMultiSelectField(
+        WEEK_OPTIONS,
+        "Weekdays",
+        editItemValues[key] || [],
+        (value) => setEditItemValues((prev) => ({ ...prev, [key]: value }))
+      );
+    }
+
+    if (editItemValues.FrequencyType === "Month") {
+      return renderMultiSelectField(
+        MONTH_OPTIONS,
+        "Months",
+        editItemValues[key] || [],
+        (value) => setEditItemValues((prev) => ({ ...prev, [key]: value }))
       );
     }
 
@@ -788,32 +1085,67 @@ console.log("List Grid Props",props);
 
   // Ensure Interval data is set if it exists when editing an item, and log the data when the edit button is clicked.
   const handleEditClick = (row: any) => {
-    console.log('Editing row:', row); // Log the data when the edit button is clicked
+    console.log("Editing row:", row); // Log the data when the edit button is clicked
 
     setEditItemValues({
       ...row,
-      Interval: row.Interval ? (Array.isArray(row.Interval) ? row.Interval : JSON.parse(row.Interval)) : [], // Parse Interval if it exists
+      Interval: row.Interval
+        ? Array.isArray(row.Interval)
+          ? row.Interval
+          : JSON.parse(row.Interval)
+        : [], // Parse Interval if it exists
     });
     setShowEdit(true);
+  };
+
+  const renderEditHyperlinkField = (key: string) => {
+    if (!editItemValues) return null;
+    const value = editItemValues[key];
+    return (
+      <div key={key} className="ldg-form-group">
+        <label className="ldg-form-label">{key}</label>
+        <input
+          className="ldg-form-input"
+          type="text"
+          value={value?.Url || ""}
+          disabled
+        />
+        {/* <label className="ldg-form-label">{key} Description</label>
+        <input
+          className="ldg-form-input"
+          type="text"
+          value={value?.Description || ''}
+          onChange={(e) => {
+            const description = e.target.value;
+            setEditItemValues((prev) => ({
+              ...(prev || {}),
+              [key]: { ...((prev || {})[key] || {}), Description: description },
+            }));
+          }}
+        /> */}
+      </div>
+    );
   };
 
   return (
     <div className="ldg-container">
       <div className="ldg-header">
-        <div className="ldg-title" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div
+          className="ldg-title"
+          style={{ display: "flex", alignItems: "center", gap: 12 }}
+        >
           <button
             className="ldg-btn-back"
             style={{
-              background: 'none',
-              border: 'none',
-              color: '#0A5691',
+              background: "none",
+              border: "none",
+              color: "#0A5691",
               fontSize: 20,
               marginRight: 8,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              padding: 0
-              
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              padding: 0,
             }}
             onClick={() => props?.onBack && props.onBack()}
             title="Back"
@@ -825,7 +1157,7 @@ console.log("List Grid Props",props);
           </div>
           <div className="ldg-title-text">
             <h3>{listDetails?.meta?.Label || listName}</h3>
-            <p>{data ? `${data.length} items` : 'Loading...'}</p>
+            <p>{data ? `${data.length} items` : "Loading..."}</p>
           </div>
         </div>
         <div>
@@ -835,10 +1167,13 @@ console.log("List Grid Props",props);
               Add New
             </button>
           )} */}
-            <button className="ldg-btn ldg-btn-primary" onClick={() => setShowAdd(true)}>
-              <FontAwesomeIcon icon={faPlus} />
-              Add New
-            </button>
+          <button
+            className="ldg-btn ldg-btn-primary"
+            onClick={() => setShowAdd(true)}
+          >
+            <FontAwesomeIcon icon={faPlus} />
+            Add New
+          </button>
         </div>
       </div>
 
@@ -846,11 +1181,11 @@ console.log("List Grid Props",props);
 
       {loading ? (
         <div className="ldg-loading">
-          <div className="ldg-spinner"/>
+          <div className="ldg-spinner" />
           <div>Loading data...</div>
         </div>
       ) : (
-        <div style={{ height: 380, width: '100%' }}>
+        <div style={{ height: 380, width: "100%" }}>
           <DataGrid
             rows={rows}
             columns={columns}
@@ -858,7 +1193,7 @@ console.log("List Grid Props",props);
               if (parseColumns(editableColsRaw).length === 0) return r;
               return processRowUpdate(r);
             }}
-            pageSizeOptions={[5 , 10, 25, 50, 100]}
+            pageSizeOptions={[5, 10, 25, 50, 100]}
             initialState={{
               pagination: {
                 paginationModel: { pageSize: 5 },
@@ -870,28 +1205,30 @@ console.log("List Grid Props",props);
 
       {showAdd && (
         <div className="ldg-modal-overlay">
-          <div className="ldg-modal" style={{ position: 'relative' }}>
+          <div className="ldg-modal" style={{ position: "relative" }}>
             {loading && (
-              <div style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: '100%',
-                height: '100%',
-                background: 'rgba(255,255,255,0.7)',
-                zIndex: 10,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '16px',
-              }}>
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  width: "100%",
+                  height: "100%",
+                  background: "rgba(255,255,255,0.7)",
+                  zIndex: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "16px",
+                }}
+              >
                 <div className="ldg-spinner" />
               </div>
             )}
             <div className="ldg-modal-header">
               <h5>Add New Item to {listDetails?.meta?.Label || listName}</h5>
-              <button 
-                className="ldg-modal-close" 
+              <button
+                className="ldg-modal-close"
                 onClick={() => {
                   setShowAdd(false);
                   setError(null);
@@ -902,28 +1239,46 @@ console.log("List Grid Props",props);
               </button>
             </div>
             <div className="ldg-modal-body">
-              {error && <div className="ldg-error" style={{ marginBottom: 16 }}>{error}</div>}
+              {error && (
+                <div className="ldg-error" style={{ marginBottom: 16 }}>
+                  {error}
+                </div>
+              )}
               {parseColumns(editableColsRaw).map((col: string) => {
-                if (col === 'ID' || col === 'Id') return null;
-                if (listName === 'Master - Website' && col === 'FrequencyType') {
+                if (col === "ID" || col === "Id") return null;
+                if (
+                  listName === "Master - Website" &&
+                  col === "FrequencyType"
+                ) {
                   return renderFrequencyTypeField();
                 }
-                if (listName === 'Master - Website' && col === 'Interval') {
+                if (listName === "Master - Website" && col === "Interval") {
                   return renderIntervalField();
                 }
                 return (
                   <div key={col} className="ldg-form-group">
                     <label className="ldg-form-label">{col}</label>
-                    {col === 'Active' ? (
+                    {col === "Active" ? (
                       <Toggle
-                        checked={newItemValues[col] !== undefined ? newItemValues[col] : true}
-                        onChange={(_, checked) => setNewItemValues((s) => ({ ...s, [col]: checked }))}
+                        checked={
+                          newItemValues[col] !== undefined
+                            ? newItemValues[col]
+                            : true
+                        }
+                        onChange={(_, checked) =>
+                          setNewItemValues((s) => ({ ...s, [col]: checked }))
+                        }
                       />
                     ) : (
                       <input
                         className="ldg-form-input"
-                        value={newItemValues[col] || ''}
-                        onChange={(e) => setNewItemValues((s) => ({ ...s, [col]: e.target.value }))}
+                        value={newItemValues[col] || ""}
+                        onChange={(e) =>
+                          setNewItemValues((s) => ({
+                            ...s,
+                            [col]: e.target.value,
+                          }))
+                        }
                         placeholder={`Enter ${col}`}
                       />
                     )}
@@ -932,8 +1287,8 @@ console.log("List Grid Props",props);
               })}
             </div>
             <div className="ldg-modal-footer">
-              <button 
-                className="ldg-btn ldg-btn-secondary" 
+              <button
+                className="ldg-btn ldg-btn-secondary"
                 onClick={() => {
                   setShowAdd(false);
                   setError(null);
@@ -943,7 +1298,10 @@ console.log("List Grid Props",props);
                 <FontAwesomeIcon icon={faTimes} />
                 Cancel
               </button>
-              <button className="ldg-btn ldg-btn-primary" onClick={() => handleAddNew()}>
+              <button
+                className="ldg-btn ldg-btn-primary"
+                onClick={() => handleAddNew()}
+              >
                 <FontAwesomeIcon icon={faSave} />
                 Save
               </button>
@@ -954,11 +1312,11 @@ console.log("List Grid Props",props);
 
       {showEdit && editItemValues && (
         <div className="ldg-modal-overlay">
-          <div className="ldg-modal" style={{ position: 'relative' }}>
+          <div className="ldg-modal" style={{ position: "relative" }}>
             <div className="ldg-modal-header">
               <h5>Edit Item</h5>
-              <button 
-                className="ldg-modal-close" 
+              <button
+                className="ldg-modal-close"
                 onClick={() => {
                   setShowEdit(false);
                   setEditItemValues(null);
@@ -969,15 +1327,15 @@ console.log("List Grid Props",props);
             </div>
             <div className="ldg-modal-body">
               {Object.keys(editItemValues).map((key) => {
-                if (key === 'id' || key === '__raw') return null; // Hide 'id' and '__raw'
+                if (key === "id" || key === "__raw") return null; // Hide 'id' and '__raw'
 
-                if (key === 'FrequencyType') {
+                if (key === "FrequencyType") {
                   return (
                     <div key={key} className="ldg-form-group">
                       <label className="ldg-form-label">{key}</label>
                       <select
                         className="ldg-form-input"
-                        value={editItemValues[key] || ''}
+                        value={editItemValues[key] || ""}
                         onChange={(e) => {
                           const newFrequencyType = e.target.value;
                           setEditItemValues((prev) => ({
@@ -998,98 +1356,29 @@ console.log("List Grid Props",props);
                   );
                 }
 
-                if (key === 'Interval') {
-                  if (editItemValues.FrequencyType === 'Week') {
-                    return (
-                      <FormControl fullWidth key={key} className="ldg-form-group">
-                        <InputLabel>Weekdays</InputLabel>
-                        <Select
-                          multiple
-                          value={Array.isArray(editItemValues[key]) ? editItemValues[key] : []} // Ensure value is always an array
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setEditItemValues((prev) => ({
-                              ...prev,
-                              Interval: typeof value === 'string' ? value.split(',') : value,
-                            }));
-                          }}
-                          renderValue={(selected) =>
-                            Array.isArray(selected) && selected.length > 0
-                              ? selected.join(', ') // Safely join array values
-                              : 'Select Weekdays'
-                          }
-                          MenuProps={{
-                            PaperProps: {
-                              style: {
-                                zIndex: 1300, // Ensure dropdown appears above the modal
-                              },
-                            },
-                          }}
-                        >
-                          {WEEK_OPTIONS.map((option) => (
-                            <MenuItem key={option} value={option}>
-                              <Checkbox checked={(editItemValues[key] || []).includes(option)} />
-                              {option}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    );
-                  }
-
-                  if (editItemValues.FrequencyType === 'Month') {
-                    return (
-                      <FormControl fullWidth key={key} className="ldg-form-group">
-                        <InputLabel>Months</InputLabel>
-                        <Select
-                          multiple
-                          value={Array.isArray(editItemValues[key]) ? editItemValues[key] : []} // Ensure value is always an array
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setEditItemValues((prev) => ({
-                              ...prev,
-                              Interval: typeof value === 'string' ? value.split(',') : value,
-                            }));
-                          }}
-                          renderValue={(selected) =>
-                            Array.isArray(selected) && selected.length > 0
-                              ? selected.join(', ') // Safely join array values
-                              : 'Select Months'
-                          }
-                          MenuProps={{
-                            PaperProps: {
-                              style: {
-                                zIndex: 1300, // Ensure dropdown appears above the modal
-                              },
-                            },
-                          }}
-                        >
-                          {MONTH_OPTIONS.map((option) => (
-                            <MenuItem key={option} value={option}>
-                              <Checkbox checked={(editItemValues[key] || []).includes(option)} />
-                              {option}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    );
-                  }
-
-                  return null;
+                if (key === "Interval") {
+                  return renderEditIntervalField(key);
                 }
 
-                if (key === 'Active') {
+                if (key === "Active") {
                   return (
                     <div key={key} className="ldg-form-group">
                       <label className="ldg-form-label">{key}</label>
                       <Toggle
                         checked={editItemValues[key] === true}
                         onChange={(_, checked) => {
-                          setEditItemValues((prev) => ({ ...prev, [key]: checked }));
+                          setEditItemValues((prev) => ({
+                            ...prev,
+                            [key]: checked,
+                          }));
                         }}
                       />
                     </div>
                   );
+                }
+
+                if (key === "WebsiteURL") {
+                  return renderEditHyperlinkField(key);
                 }
 
                 return (
@@ -1098,20 +1387,23 @@ console.log("List Grid Props",props);
                     <input
                       className="ldg-form-input"
                       type="text"
-                      value={editItemValues[key] || ''}
+                      value={editItemValues[key] || ""}
                       onChange={(e) => {
                         const value = e.target.value;
-                        setEditItemValues((prev) => ({ ...prev, [key]: value }));
+                        setEditItemValues((prev) => ({
+                          ...prev,
+                          [key]: value,
+                        }));
                       }}
-                      disabled={key === 'WebsiteName' || key === 'WebURL'} // Disable 'WebsiteName' and 'WebURL'
+                      disabled={key === "WebsiteName" || key === "WebURL"} // Disable 'WebsiteName' and 'WebURL'
                     />
                   </div>
                 );
               })}
             </div>
             <div className="ldg-modal-footer">
-              <button 
-                className="ldg-btn ldg-btn-secondary" 
+              <button
+                className="ldg-btn ldg-btn-secondary"
                 onClick={() => {
                   setShowEdit(false);
                   setEditItemValues(null);
@@ -1119,8 +1411,8 @@ console.log("List Grid Props",props);
               >
                 Cancel
               </button>
-              <button 
-                className="ldg-btn ldg-btn-primary" 
+              <button
+                className="ldg-btn ldg-btn-primary"
                 onClick={async () => {
                   // Show updating state
                   setLoading(true);
@@ -1130,18 +1422,25 @@ console.log("List Grid Props",props);
 
                     // Ensure that the listName is a string before calling the update method.
                     if (!listName) {
-                      throw new Error('List name is required to update the item.');
+                      throw new Error(
+                        "List name is required to update the item."
+                      );
                     }
                     // Update the logic to avoid updating the `id` field and ensure other fields are updated based on the `id`.
                     const updatePayload: Record<string, any> = {};
                     const editable = parseColumns(editableColsRaw);
                     editable.forEach((col: string) => {
-                      if (col === 'ID' || col === 'Id') return; // Skip updating the `id` field
-                      const val = editItemValues[col] !== undefined ? editItemValues[col] : editItemValues[col.toLowerCase()];
+                      if (col === "ID" || col === "Id") return; // Skip updating the `id` field
+                      const val =
+                        editItemValues[col] !== undefined
+                          ? editItemValues[col]
+                          : editItemValues[col.toLowerCase()];
 
                       // Ensure "Interval" column is saved as JSON string or null
-                      if (col === 'Interval') {
-                        updatePayload[col] = Array.isArray(val) ? JSON.stringify(val) : null;
+                      if (col === "Interval") {
+                        updatePayload[col] = Array.isArray(val)
+                          ? JSON.stringify(val)
+                          : null;
                       } else if (val !== undefined) {
                         updatePayload[col] = val;
                       }
@@ -1149,25 +1448,36 @@ console.log("List Grid Props",props);
 
                     try {
                       if (!listName) {
-                        throw new Error('List name is required to update the item.');
+                        throw new Error(
+                          "List name is required to update the item."
+                        );
                       }
-                      await sp.web.lists.getByTitle(listName).items.getById(editItemValues.id).update(updatePayload);
-                      setRows((prev) => prev.map((row) => (row.id === editItemValues.id ? { ...row, ...updatePayload } : row)));
+                      await sp.web.lists
+                        .getByTitle(listName)
+                        .items.getById(editItemValues.id)
+                        .update(updatePayload);
+                      setRows((prev) =>
+                        prev.map((row) =>
+                          row.id === editItemValues.id
+                            ? { ...row, ...updatePayload }
+                            : row
+                        )
+                      );
                       setShowEdit(false);
                       setEditItemValues(null);
                     } catch (err) {
-                      console.error('Failed to update item', err);
+                      console.error("Failed to update item", err);
                     } finally {
                       setLoading(false);
                     }
                   } catch (err) {
-                    console.error('Failed to update item', err);
+                    console.error("Failed to update item", err);
                   } finally {
                     setLoading(false);
                   }
                 }}
               >
-                {loading ? 'Updating...' : 'Save'}
+                {loading ? "Updating..." : "Save"}
               </button>
             </div>
           </div>
