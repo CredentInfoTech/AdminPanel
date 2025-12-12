@@ -5,14 +5,30 @@
 import * as React from "react";
 import { GroupManager as GM } from "../services/services";
 import { useState, useEffect } from "react";
-import { Table, Button, message, Spin, Card, Select, Input } from "antd";
+import {
+  Table,
+  Button,
+  message,
+  Spin,
+  Card,
+  // Select,
+  Input,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrash, faUsers, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import {
+  faTrash,
+  faUsers,
+  faArrowLeft,
+} from "@fortawesome/free-solid-svg-icons";
 import { sp } from "@pnp/sp/presets/all";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
+import {
+  PeoplePicker,
+  PrincipalType,
+} from "@pnp/spfx-controls-react/lib/PeoplePicker";
 
-const { Option } = Select;
+// const { Option } = Select;
 
 interface GroupManagerUIProps {
   props: any;
@@ -31,13 +47,12 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
 }) => {
   console.log(props, "Props in Group Manager");
   console.log(groupDetail, "Group Detail in Group Manager");
-  
 
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [searching, setSearching] = useState(false);
+  // const [searchResults, setSearchResults] = useState<any[]>([]);
+  // const [searching, setSearching] = useState(false);
   // Removed unused searchText and filteredInfo state (now handled by column search)
   const [sortedInfo, setSortedInfo] = useState<any>({});
   const operationalList = "Operations-Grant Permission";
@@ -81,7 +96,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
           border-radius: 16px !important;
           box-shadow: 0 4px 24px rgba(10, 86, 145, 0.12) !important;
           border: 1px solid #e8f4f8 !important;
-          max-width: 800px;
+          // max-width: 800px;
           margin: 0 auto;
         }
 
@@ -124,6 +139,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
           display: flex;
           gap: 12px;
           align-items: flex-start;
+          width: 100% !important;
         }
 
         .gm-card .ant-select-selector {
@@ -336,7 +352,7 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupName]);
 
-  const handleSearchUser = async (value: string) => {
+  /*const handleSearchUser = async (value: string) => {
     if (!value || value.length < 2) {
       setSearchResults([]);
       return;
@@ -350,6 +366,17 @@ export const GroupManager: React.FC<GroupManagerUIProps> = ({
     } finally {
       setSearching(false);
     }
+  };*/
+
+  const handlePeoplePickerChange = (items: any[]) => {
+    // items contains full user details from SharePoint
+    const users = items.map((u) => ({
+      loginName: u.id,
+      text: u.text,
+      Email: u.secondaryText,
+    }));
+
+    setSelectedUsers(users);
   };
 
   //   const handleAdd = async () => {
@@ -491,126 +518,122 @@ console.log(user, "Adding User");
   }
 };*/
 
-const handleAdd = async () => {
-  if (!selectedUsers || selectedUsers.length === 0) {
-    message.warning("Please select at least one user");
-    return;
-  }
-
-  // 🔹 Check duplicates inside 'users' array
-  const existingLoginNames = users.map((u: any) => u.LoginName);
-  const alreadyExist = selectedUsers.filter(
-    (u) => existingLoginNames.indexOf(u.loginName) !== -1
-  );
-
-  if (alreadyExist.length > 0) {
-    message.warning(
-      `User(s) already exist: ${alreadyExist.map((u) => u.text).join(", ")}`
-    );
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    // --------------------------------------------
-    // ✅ 1️⃣ Check If Any Selected User Is Already "In-Progress" for SAME GROUP
-    // --------------------------------------------
-
-    const emailsToCheck = selectedUsers.map((u) =>
-      u.Email.toLowerCase()
-    );
-
-    const inProgressItems = await sp.web.lists
-      .getByTitle(operationalList)
-      .items.filter(
-        `IsUnderProcess eq 'In-Progress' 
-         and Status eq 'Added' 
-         and Title eq '${groupName}'` // 🔥 CHECK SAME GROUP NAME
-      )
-      .get();
-
-    const alreadyInProgress = inProgressItems.filter((item: any) =>
-      item.UsersEmail?.split(";")
-        .map((email: string) => email.trim().toLowerCase())
-        .some((email: string) => emailsToCheck.indexOf(email) !== -1)
-    );
-
-    if (alreadyInProgress.length > 0) {
-      const namesInProgress = alreadyInProgress
-        .map((i: any) => i.UsersName)
-        .join(", ");
-
-      message.warning(
-        `The following user(s) are already being added to this group: ${namesInProgress}. Please wait until the current process completes.`
-      );
-
-      setLoading(false);
+  const handleAdd = async () => {
+    if (!selectedUsers || selectedUsers.length === 0) {
+      message.warning("Please select at least one user");
       return;
     }
 
-    // --------------------------------------------
-    // ✅ 2️⃣ Add Users to SharePoint Group (Optional)
-    // --------------------------------------------
-    for (const user of selectedUsers) {
-      console.log(user, "Adding User");
-      // await GM.addUserToGroup(groupName, user.loginName);
-    }
-
-    // --------------------------------------------
-    // ✅ 3️⃣ Resolve SharePoint User IDs
-    // --------------------------------------------
-    const resolvedUsers = await Promise.all(
-      selectedUsers.map(async (u) => {
-        try {
-          const userObj = await sp.web.ensureUser(u.loginName);
-          return userObj.data.Id;
-        } catch (err) {
-          console.error(`Failed to resolve user: ${u.loginName}`, err);
-          return null;
-        }
-      })
+    // 🔹 Check duplicates inside 'users' array
+    const existingLoginNames = users.map((u: any) => u.LoginName);
+    const alreadyExist = selectedUsers.filter(
+      (u) => existingLoginNames.indexOf(u.loginName) !== -1
     );
 
-    const validUserIds = resolvedUsers.filter((id) => id !== null);
+    if (alreadyExist.length > 0) {
+      message.warning(
+        `User(s) already exist: ${alreadyExist.map((u) => u.text).join(", ")}`
+      );
+      return;
+    }
 
-    // --------------------------------------------
-    // ✅ 4️⃣ Add Operational Log Entry
-    // --------------------------------------------
-    const data = {
-      Title: groupName,
-      UsersId: { results: validUserIds },
-      UsersName: selectedUsers.map((u) => u.text).join("; "),
-      UsersEmail: selectedUsers.map((u) => u.Email).join("; "),
-      Status: "Added",
-      IsUnderProcess: "In-Progress",
-      RunWF: "Yes",
-      Application : groupDetail?.meta?.Application || "",
-    };
+    setLoading(true);
 
-    const response = await sp.web.lists
-      .getByTitle(operationalList)
-      .items.add(data);
+    try {
+      // --------------------------------------------
+      // ✅ 1️⃣ Check If Any Selected User Is Already "In-Progress" for SAME GROUP
+      // --------------------------------------------
 
-    console.log(response, "Add User Log");
+      const emailsToCheck = selectedUsers.map((u) => u.Email.toLowerCase());
 
-    // --------------------------------------------
-    // ✅ 5️⃣ Final UI Updates
-    // --------------------------------------------
-    message.success("Please be patient, the user(s) will be added shortly");
+      const inProgressItems = await sp.web.lists
+        .getByTitle(operationalList)
+        .items.filter(
+          `IsUnderProcess eq 'In-Progress' 
+         and Status eq 'Added' 
+         and Title eq '${groupName}'` // 🔥 CHECK SAME GROUP NAME
+        )
+        .get();
 
-    setSelectedUsers([]);
-    await fetchUsers();
-    onUserChanged?.();
+      const alreadyInProgress = inProgressItems.filter((item: any) =>
+        item.UsersEmail?.split(";")
+          .map((email: string) => email.trim().toLowerCase())
+          .some((email: string) => emailsToCheck.indexOf(email) !== -1)
+      );
 
-  } catch (e: any) {
-    console.error(e);
-    message.error(e.message || "Failed to add user");
-  } finally {
-    setLoading(false);
-  }
-};
+      if (alreadyInProgress.length > 0) {
+        const namesInProgress = alreadyInProgress
+          .map((i: any) => i.UsersName)
+          .join(", ");
 
+        message.warning(
+          `The following user(s) are already being added to this group: ${namesInProgress}. Please wait until the current process completes.`
+        );
+
+        setLoading(false);
+        return;
+      }
+
+      // --------------------------------------------
+      // ✅ 2️⃣ Add Users to SharePoint Group (Optional)
+      // --------------------------------------------
+      for (const user of selectedUsers) {
+        console.log(user, "Adding User");
+        // await GM.addUserToGroup(groupName, user.loginName);
+      }
+
+      // --------------------------------------------
+      // ✅ 3️⃣ Resolve SharePoint User IDs
+      // --------------------------------------------
+      const resolvedUsers = await Promise.all(
+        selectedUsers.map(async (u) => {
+          try {
+            const userObj = await sp.web.ensureUser(u.loginName);
+            return userObj.data.Id;
+          } catch (err) {
+            console.error(`Failed to resolve user: ${u.loginName}`, err);
+            return null;
+          }
+        })
+      );
+
+      const validUserIds = resolvedUsers.filter((id) => id !== null);
+
+      // --------------------------------------------
+      // ✅ 4️⃣ Add Operational Log Entry
+      // --------------------------------------------
+      const data = {
+        Title: groupName,
+        UsersId: { results: validUserIds },
+        UsersName: selectedUsers.map((u) => u.text).join("; "),
+        UsersEmail: selectedUsers.map((u) => u.Email).join("; "),
+        Status: "Added",
+        IsUnderProcess: "In-Progress",
+        RunWF: "Yes",
+        Application: groupDetail?.meta?.Application || "",
+      };
+
+      const response = await sp.web.lists
+        .getByTitle(operationalList)
+        .items.add(data);
+
+      console.log(response, "Add User Log");
+
+      // --------------------------------------------
+      // ✅ 5️⃣ Final UI Updates
+      // --------------------------------------------
+      message.success("Please be patient, the user(s) will be added shortly");
+
+      setSelectedUsers([]);
+      await fetchUsers();
+      onUserChanged?.();
+    } catch (e: any) {
+      console.error(e);
+      message.error(e.message || "Failed to add user");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   /*const handleRemove = async (loginName: string) => {
     setLoading(true);
@@ -640,84 +663,92 @@ const handleAdd = async () => {
     }
   };*/
 
+  const handleRemove = async (loginName: string) => {
+    setLoading(true);
+    try {
+      // Get user info first
+      const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
+      if (!foundUser) {
+        message.error(`User ${loginName} not found.`);
+        return;
+      }
 
-const handleRemove = async (loginName: string) => {
-  setLoading(true);
-  try {
-    // Get user info first
-const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
-  if (!foundUser) {
-      message.error(`User ${loginName} not found.`);
-      return;
-    }
+      const userEmail = foundUser.Email?.toLowerCase();
+      if (!userEmail) {
+        message.error(`No email found for ${loginName}.`);
+        return;
+      }
 
-    const userEmail = foundUser.Email?.toLowerCase();
-    if (!userEmail) {
-      message.error(`No email found for ${loginName}.`);
-      return;
-    }
+      const inProgressItems = await sp.web.lists
+        .getByTitle(operationalList)
+        .items.filter(`IsUnderProcess eq 'In-Progress' and Status eq 'Removed'`)
+        .get();
 
-    const inProgressItems = await sp.web.lists
-      .getByTitle(operationalList)
-      .items.filter(`IsUnderProcess eq 'In-Progress' and Status eq 'Removed'`)
-      .get();
-
-    const alreadyInProgress = inProgressItems.some((item: any) =>
-      item.UsersEmail?.split(";")
-        .map((email: string) => email.trim().toLowerCase())
-        .includes(userEmail)
-    );
-
-    if (alreadyInProgress) {
-      message.warning(
-        `${foundUser.Title || loginName} is already being removed. Please wait until the process succeeds.`
+      const alreadyInProgress = inProgressItems.some((item: any) =>
+        item.UsersEmail?.split(";")
+          .map((email: string) => email.trim().toLowerCase())
+          .includes(userEmail)
       );
-      return;
+
+      if (alreadyInProgress) {
+        message.warning(
+          `${
+            foundUser.Title || loginName
+          } is already being removed. Please wait until the process succeeds.`
+        );
+        return;
+      }
+
+      const userObj = await sp.web.ensureUser(loginName);
+      const userId = userObj.data.Id;
+
+      const data = {  
+        Title: groupName,
+        UsersId: { results: [userId] },
+        UsersEmail: foundUser.Email,
+        UsersName: foundUser.Title,
+        Status: "Removed",
+        IsUnderProcess: "In-Progress",
+        RunWF: "Yes",
+                Application: groupDetail?.meta?.Application || "",
+
+      };
+
+      await sp.web.lists.getByTitle(operationalList).items.add(data);
+
+      message.success(
+        "User removal initiated successfully pls wait until the process succeeds."
+      );
+
+      await fetchUsers();
+      onUserChanged?.();
+    } catch (e: any) {
+      console.error("Error removing user:", e);
+      message.error(e.message || "Failed to remove user");
+    } finally {
+      setLoading(false);
     }
-
-    const userObj = await sp.web.ensureUser(loginName);
-    const userId = userObj.data.Id;
-
-    const data = {
-      Title: groupName,
-      UsersId: { results: [userId] },
-      UsersEmail: foundUser.Email,
-      UsersName: foundUser.Title,
-      Status: "Removed",
-      IsUnderProcess: "In-Progress",
-      RunWF: "Yes",
-    };
-
-    await sp.web.lists.getByTitle(operationalList).items.add(data);
-
-    message.success("User removal initiated successfully pls wait until the process succeeds.");
-
-    await fetchUsers();
-    onUserChanged?.();
-
-  } catch (e: any) {
-    console.error("Error removing user:", e);
-    message.error(e.message || "Failed to remove user");
-  } finally {
-    setLoading(false);
-  }
-};
-
+  };
 
   // Build unique filter options for Name and Email
   // Removed unused nameFilters and emailFilters (now handled by column search)
 
   // Search state for column header search
-  const [searchName, setSearchName] = useState('');
+  const [searchName, setSearchName] = useState("");
   // Removed unused searchedColumn state
-  const [searchEmail, setSearchEmail] = useState('');
+  const [searchEmail, setSearchEmail] = useState("");
 
   const getColumnSearchProps = (
     dataIndex: string,
     searchValue: string,
     setSearchValue: (val: string) => void
   ) => ({
-    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }: {
+    filterDropdown: ({
+      setSelectedKeys,
+      selectedKeys,
+      confirm,
+      clearFilters,
+    }: {
       setSelectedKeys: (keys: React.Key[]) => void;
       selectedKeys: React.Key[];
       confirm: () => void;
@@ -727,7 +758,7 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
         <Input.Search
           placeholder={`Search ${dataIndex}`}
           value={selectedKeys[0]}
-          onChange={e => {
+          onChange={(e) => {
             setSelectedKeys(e.target.value ? [e.target.value] : []);
             setSearchValue(e.target.value);
           }}
@@ -735,13 +766,13 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
             confirm();
             // setSearchedColumn removed (no longer needed)
           }}
-          style={{ marginBottom: 8, display: 'block' }}
+          style={{ marginBottom: 8, display: "block" }}
           allowClear
         />
         <Button
           onClick={() => {
             clearFilters();
-            setSearchValue('');
+            setSearchValue("");
             confirm();
           }}
           size="small"
@@ -752,39 +783,59 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
       </div>
     ),
     filterIcon: (filtered: boolean) => (
-      <span style={{ color: filtered ? '#1890ff' : undefined }}>
-        <svg width="1em" height="1em" viewBox="0 0 1024 1024" fill="currentColor"><path d="M349 165h326c6.7 0 12.9 3.4 16.4 9l246.7 384.7c7.2 11.2-1.1 25.3-14.1 25.3H100c-13 0-21.3-14.1-14.1-25.3L332.6 174c3.5-5.6 9.7-9 16.4-9z"/></svg>
+      <span style={{ color: filtered ? "#1890ff" : undefined }}>
+        <svg
+          width="1em"
+          height="1em"
+          viewBox="0 0 1024 1024"
+          fill="currentColor"
+        >
+          <path d="M349 165h326c6.7 0 12.9 3.4 16.4 9l246.7 384.7c7.2 11.2-1.1 25.3-14.1 25.3H100c-13 0-21.3-14.1-14.1-25.3L332.6 174c3.5-5.6 9.7-9 16.4-9z" />
+        </svg>
       </span>
     ),
-  onFilter: (value: string | number | boolean, record: any) => (record[dataIndex] || '').toString().toLowerCase().includes((value as string).toLowerCase()),
-    filteredValue: dataIndex === 'Title' ? (searchName ? [searchName] : null) : dataIndex === 'Email' ? (searchEmail ? [searchEmail] : null) : null,
+    onFilter: (value: string | number | boolean, record: any) =>
+      (record[dataIndex] || "")
+        .toString()
+        .toLowerCase()
+        .includes((value as string).toLowerCase()),
+    filteredValue:
+      dataIndex === "Title"
+        ? searchName
+          ? [searchName]
+          : null
+        : dataIndex === "Email"
+        ? searchEmail
+          ? [searchEmail]
+          : null
+        : null,
   });
 
   const columns: ColumnsType<any> = [
     {
-      title: 'Name',
-      dataIndex: 'Title',
-      key: 'Title',
-      width: '30%',
-      sorter: (a, b) => (a.Title || '').localeCompare(b.Title || ''),
-      sortOrder: sortedInfo.columnKey === 'Title' ? sortedInfo.order : null,
+      title: "Name",
+      dataIndex: "Title",
+      key: "Title",
+      width: "30%",
+      sorter: (a, b) => (a.Title || "").localeCompare(b.Title || ""),
+      sortOrder: sortedInfo.columnKey === "Title" ? sortedInfo.order : null,
       ellipsis: true,
-      ...getColumnSearchProps('Title', searchName, setSearchName),
+      ...getColumnSearchProps("Title", searchName, setSearchName),
     },
     {
-      title: 'Email',
-      dataIndex: 'Email',
-      key: 'Email',
-      width: '45%',
-      sorter: (a, b) => (a.Email || '').localeCompare(b.Email || ''),
-      sortOrder: sortedInfo.columnKey === 'Email' ? sortedInfo.order : null,
+      title: "Email",
+      dataIndex: "Email",
+      key: "Email",
+      width: "45%",
+      sorter: (a, b) => (a.Email || "").localeCompare(b.Email || ""),
+      sortOrder: sortedInfo.columnKey === "Email" ? sortedInfo.order : null,
       ellipsis: true,
-      ...getColumnSearchProps('Email', searchEmail, setSearchEmail),
+      ...getColumnSearchProps("Email", searchEmail, setSearchEmail),
     },
     {
-      title: 'Actions',
-      key: 'actions',
-      width: '20%',
+      title: "Actions",
+      key: "actions",
+      width: "20%",
       render: (_, record) => (
         <Button
           type="text"
@@ -811,20 +862,27 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
     <Card
       className="gm-card"
       title={
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            justifyContent: "space-between",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
               className="gm-btn-back"
               style={{
-                background: 'none',
-                border: 'none',
-                color: '#fff',
+                background: "none",
+                border: "none",
+                color: "#fff",
                 fontSize: 20,
                 marginRight: 8,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                padding: 0
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                padding: 0,
               }}
               onClick={() => onBack && onBack()}
               title="Back"
@@ -839,7 +897,7 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
         </div>
       }
     >
-      <div className="gm-search-section">
+      {/* <div className="gm-search-section">
         <Select
           mode="multiple"
           showSearch
@@ -873,6 +931,103 @@ const foundUser = users.filter((u: any) => u.LoginName === loginName)[0];
           ))}
         </Select>
 
+        <Button
+          type="primary"
+          onClick={handleAdd}
+          disabled={loading || selectedUsers.length === 0}
+        >
+          <FontAwesomeIcon icon={faPlus} />
+          Add User
+        </Button>
+      </div> */}
+
+      <div className="gm-search-section">
+        {/* <PeoplePicker
+    context={props.context} 
+    titleText="Add Users"
+    personSelectionLimit={10}
+    showHiddenInUI={false}
+    principalTypes={[PrincipalType.User]}
+    ensureUser={true}
+    resolveDelay={300}
+    onChange={handlePeoplePickerChange}
+  /> */}
+
+        {/* <PeoplePicker
+          context={{
+            msGraphClientFactory: props.context.msGraphClientFactory,
+            spHttpClient: props.context.spHttpClient,
+            absoluteUrl: props.context.pageContext.web.absoluteUrl,
+          }}
+          titleText=""
+          personSelectionLimit={20}
+          showtooltip={true}
+          required={true}
+          onChange={handlePeoplePickerChange}
+          principalTypes={[PrincipalType.User]}
+          resolveDelay={1000}
+          // disabled={isDisabled}
+          // defaultSelectedUsers={activeUsers}
+          styles={{
+            root: {
+              width: "100%",
+              maxHeight: "none",
+              overflow: "hidden",
+            },
+          }}
+        /> */}
+
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+            width: "150vh !important",
+            // padding: "16px",
+            // border: "1px solid #e8f4f8",
+            borderRadius: "12px",
+            // backgroundColor: "#f9fbfd",
+            // boxShadow: "0 4px 12px rgba(10, 86, 145, 0.1)",
+          }}
+        >
+          {/* <label
+    style={{
+      fontSize: "14px",
+      fontWeight: "600",
+      color: "#0A5691",
+      marginBottom: "8px",
+    }}
+  >
+    Select Users
+  </label> */}
+          <PeoplePicker
+            context={{
+              msGraphClientFactory: props.context.msGraphClientFactory,
+              spHttpClient: props.context.spHttpClient,
+              absoluteUrl: props.context.pageContext.web.absoluteUrl,
+            }}
+            titleText=""
+            personSelectionLimit={20}
+            showtooltip={true}
+            required={true}
+            onChange={handlePeoplePickerChange}
+            principalTypes={[PrincipalType.User]}
+            resolveDelay={1000}
+            styles={{
+              root: {
+                width: "80vh !important",
+                // maxHeight: "none",
+                // overflow: "hidden",
+                maxHeight: "20vh",
+                overflowY: "auto !important",
+                border: "1px solid #d9d9d9",
+                borderRadius: "8px",
+                padding: "8px",
+                backgroundColor: "#ffffff",
+              },
+            }}
+          />
+        </div>
         <Button
           type="primary"
           onClick={handleAdd}

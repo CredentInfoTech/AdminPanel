@@ -596,14 +596,33 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
           editableCols.indexOf(c) !== -1 &&
           field !== "id",
         renderCell:
-          field === "WebsiteURL"
-            ? (params) => {
-                const value = params.value;
-                if (value && typeof value === "object" && value.Url) {
-                  return renderHyperlink(value.Url, value.Description);
-                }
-                return value;
-              }
+          field === "WebURL"
+            // ? (params) => {
+            //     const value = params.value;
+            //     if (value && typeof value === "string") {
+            //       try {
+            //         const parsed = JSON.parse(value);
+            //         return renderHyperlink(parsed.Description, parsed.Description);
+            //       } catch (e) {
+            //         console.error("Failed to parse WebURL value:", value);
+            //       }
+            //     }
+            //     return value;
+            //   }
+          ? (params) => {
+      const value = params.value;
+      if (value && typeof value === "string") {
+        try {
+          const parsed = JSON.parse(value);
+
+          // parsed.Description, parsed.Url
+          return renderHyperlink(parsed.Url, parsed.Description);
+        } catch (e) {
+          console.error("Failed to parse Url value:", value);
+        }
+      }
+      return value;
+    }
             : field === "Interval"
             ? (params) => {
                 const value = params.value;
@@ -675,7 +694,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
         colNames.forEach((c: string) => {
           if (c === "ID" || c === "Id") {
             row[c] = id;
-          } else if (c === "WebsiteURL" && item[c]) {
+          } else if (c === "WebURL" && item[c]) {
             row[c] = item[c];
           } else if (c === "Interval" && Array.isArray(item[c])) {
             row[c] = item[c].join(", "); // Convert array to comma-separated string
@@ -698,7 +717,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
         listDetails.EditableColumns)) ||
     "";
 
-  const processRowUpdate = async (newRow: any) => {
+ /* const processRowUpdate = async (newRow: any) => {
     if (!listName) throw new Error("No list selected");
     const updatePayload: Record<string, any> = {};
     const editable = parseColumns(editableColsRaw);
@@ -707,13 +726,10 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
       const val =
         newRow[col] !== undefined ? newRow[col] : newRow[col.toLowerCase()];
 
-      if (col === "Interval") {
-        updatePayload[col] = Array.isArray(val) ? JSON.stringify(val) : null;
-      } else if (col === "WebsiteURL" && val) {
-        updatePayload[col] = {
-          Url: val.Url || val,
-          Description: val.Description || val.Url || val,
-        };
+      if (col === "WebURL" && val) {
+        updatePayload[col] = JSON.stringify({
+          Description: val.Description || val,
+        });
       } else if (val !== undefined) {
         updatePayload[col] = val;
       }
@@ -732,7 +748,83 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
       console.error("Failed to update item", err);
       throw err;
     }
-  };
+  };*/
+
+  const processRowUpdate = async (newRow: any) => {
+  if (!listName) throw new Error("No list selected");
+
+  const updatePayload: Record<string, any> = {};
+  const editable = parseColumns(editableColsRaw);
+
+  editable.forEach((col: string) => {
+    if (col === "ID" || col === "Id") return;
+
+    // Get correct value
+    const val =
+      newRow[col] !== undefined ? newRow[col] : newRow[col.toLowerCase()];
+
+    // --- Handle URL/WebURL field ---
+    if ((col === "Url" || col === "WebURL") && val) {
+      let description = "";
+      let url = "";
+
+      // Case 1: Already JSON string
+      if (typeof val === "string") {
+        try {
+          const parsed = JSON.parse(val);
+          description = parsed.Description || val;
+          url = parsed.Url || parsed.Description || val;
+        } catch {
+          // Case 2: Plain string
+          description = val;
+          url = val;
+        }
+      }
+
+      // Case 3: Value is object {Description, Url}
+      else if (typeof val === "object") {
+        description = val.Description || "";
+        url = val.Url || val.Description || "";
+      }
+
+      updatePayload[col] = JSON.stringify({
+        Description: description,
+        Url: url,
+      });
+
+      return;
+    }
+
+    // --- Prevent arrays from breaking SharePoint ---
+    if (Array.isArray(val)) {
+      updatePayload[col] = JSON.stringify(val);
+      return;
+    }
+
+    // Default
+    if (val !== undefined) {
+      updatePayload[col] = val;
+    }
+  });
+
+  // --- Save to SharePoint ---
+  try {
+    await sp.web.lists
+      .getByTitle(listName)
+      .items.getById(newRow.id)
+      .update(updatePayload);
+
+    setRows((prev) =>
+      prev.map((r: any) => (r.id === newRow.id ? newRow : r))
+    );
+
+    return newRow;
+  } catch (err: any) {
+    console.error("Failed to update item", err);
+    throw err;
+  }
+};
+
 
   // const handleAddNew = async () => {
   //   if (!listName) return;
@@ -758,8 +850,8 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
   //     }
   //     if (col === 'WebsiteURL' && newItemValues[col]) {
   //       payload[col] = {
-  //         Url: newItemValues[col].Url || newItemValues[col],
-  //         Description: newItemValues[col].Description || newItemValues[col].Url || newItemValues[col]
+  //         WebURL: newItemValues[col].WebURL || newItemValues[col],
+  //         Description: newItemValues[col].Description || newItemValues[col].WebURL || newItemValues[col]
   //       };
   //       return;
   //     }
@@ -777,12 +869,12 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
   //   let duplicate = false;
   //   let duplicateField = '';
   //   if (data && data.length > 0) {
-  //     const websiteName = payload['WebsiteName'];
+  //     const websiteName = payload['WebURL'];
   //     const websiteURL = payload['WebsiteURL'];
-  //     if (websiteName && data.some((item: any) => item['WebsiteName']?.toLowerCase() === websiteName.toLowerCase())) {
+  //     if (websiteName && data.some((item: any) => item['WebURL']?.toLowerCase() === websiteName.toLowerCase())) {
   //       duplicate = true;
-  //       duplicateField = 'WebsiteName';
-  //     } else if (websiteURL && data.some((item: any) => item['WebsiteURL']?.Url?.toLowerCase() === websiteURL.Url.toLowerCase())) {
+  //       duplicateField = 'WebURL';
+  //     } else if (websiteURL && data.some((item: any) => item['WebsiteURL']?.WebURL?.toLowerCase() === websiteURL.WebURL.toLowerCase())) {
   //       duplicate = true;
   //       duplicateField = 'WebsiteURL';
   //     }
@@ -819,115 +911,43 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
     if (typeof value !== "string") return value;
     return value.trim().replace(/\s+/g, " ");
   };
-
+/*
   const handleAddNew = async () => {
     if (!listName) return;
 
     const payload: Record<string, any> = {};
     const editable = parseColumns(editableColsRaw);
 
-    let missingFields: string[] = [];
-
     editable.forEach((col: string) => {
       if (col === "ID" || col === "Id") return;
 
-      let rawValue = newItemValues[col];
-      let cleanedValue =
+      const rawValue = newItemValues[col];
+      const cleanedValue =
         typeof rawValue === "string" ? cleanText(rawValue) : rawValue;
 
-      // -------------------------
-      // ✅ Handle "Active" column
+            
+        // ✅ Handle "Active" column
       // -------------------------
       if (col === "Active") {
         payload[col] = rawValue === undefined ? true : cleanedValue;
         return;
       }
+      if (col === "WebURL" && rawValue) {
+        // payload[col] = JSON.stringify({
+        //   Description: cleanedValue,
+        //   WebURL: cleanedValue,
+        // });
+  payload[col] = `'{Description:'${cleanedValue}'}'`;
 
-      // -------------------------
-      // ✅ Handle "Interval" JSON ARRAY field
-      // -------------------------
-      if (col === "Interval") {
-        payload[col] = Array.isArray(rawValue)
-          ? JSON.stringify(rawValue)
-          : null;
-        return;
+
+      } else {
+        payload[col] = rawValue;
       }
-
-      // ------- Handle URL field ----- //
-      if (col === "WebsiteURL" && cleanedValue) {
-        payload[col] = {
-          Url: cleanText(cleanedValue.Url || cleanedValue),
-          Description: cleanText(
-            cleanedValue.Description || cleanedValue.Url || String(cleanedValue)
-          ),
-        };
-        return;
-      }
-
-      // ----- Required Field Check (after cleaning) ----- //
-      if (
-        cleanedValue === undefined ||
-        cleanedValue === null ||
-        cleanedValue === ""
-      ) {
-        missingFields.push(col);
-        return;
-      }
-
-      payload[col] = cleanedValue;
     });
 
-    // ---- Missing Fields Error ----//
-    if (missingFields.length > 0) {
-      setError(
-        "Please fill required fields: " +
-          missingFields.map((f) => `'${f}'`).join(", ")
-      );
-      return;
-    }
-
-    // ---- Duplicate Checks (using cleaned data) ----//
-    let duplicate = false;
-    let duplicateField = "";
-
-    if (data && data.length > 0) {
-      const websiteName = payload["WebsiteName"];
-      const websiteURL = payload["WebsiteURL"];
-
-      if (
-        websiteName &&
-        data.some(
-          (item: any) =>
-            cleanText(item["WebsiteName"])?.toLowerCase() ===
-            websiteName.toLowerCase()
-        )
-      ) {
-        duplicate = true;
-        duplicateField = "WebsiteName";
-      } else if (
-        websiteURL &&
-        data.some(
-          (item: any) =>
-            cleanText(item["WebsiteURL"]?.Url)?.toLowerCase() ===
-            websiteURL.Url.toLowerCase()
-        )
-      ) {
-        duplicate = true;
-        duplicateField = "WebsiteURL";
-      }
-    }
-
-    if (duplicate) {
-      setError("Duplicate value found for: " + duplicateField);
-      return;
-    }
-
-    // ---- Submit to SharePoint ----//
     try {
       setLoading(true);
-
       await sp.web.lists.getByTitle(listName).items.add(payload);
-
       await fetchListItems(
         listName,
         (listDetails &&
@@ -935,7 +955,6 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
             listDetails.Columns)) ||
           "Title"
       );
-
       setShowAdd(false);
       setNewItemValues({});
       setError(null);
@@ -946,6 +965,336 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
       setLoading(false);
     }
   };
+*/
+
+/*
+  const handleAddNew = async () => {
+  if (!listName) return;
+
+  const payload: Record<string, any> = {};
+  const editable = parseColumns(editableColsRaw);
+
+ editable.forEach((col) => {
+  if (col === "ID" || col === "Id") return;
+        if (newItemValues[col] !== undefined) payload[col] = newItemValues[col];
+
+
+  const rawValue = newItemValues[col];
+  const cleanedValue =
+    typeof rawValue === "string" ? cleanText(rawValue) : rawValue;
+
+  // Handle Active column
+  if (col === "Active") {
+    payload[col] = rawValue === undefined ? true : cleanedValue;
+    return;
+  }
+
+  // Save URL field as a JSON object string
+  if (( col === "WebURL") && rawValue) {
+    payload[col] = JSON.stringify({
+      Description: cleanedValue,
+      Url: cleanedValue,
+    });
+    return;
+  }
+
+  // Avoid sending arrays to SP (convert arrays to JSON string)
+  if (Array.isArray(rawValue)) {
+    payload[col] = JSON.stringify(rawValue);
+    return;
+  }
+
+  // Default assignment
+  payload[col] = cleanedValue;
+});
+
+
+
+  try {
+    setLoading(true);
+    await sp.web.lists.getByTitle(listName).items.add(payload);
+    await fetchListItems(
+      listName,
+      (listDetails &&
+        ((listDetails.meta && listDetails.meta.Columns) ||
+          listDetails.Columns)) ||
+        "Title"
+    );
+    setShowAdd(false);
+    setNewItemValues({});
+    setError(null);
+  } catch (err: any) {
+    console.error("Failed to add item", err);
+    setError(err?.message || String(err));
+  } finally {
+    setLoading(false);
+  }
+};
+
+*/
+
+/*
+const handleAddNew = async () => {
+  if (!listName) return;
+
+  const payload: Record<string, any> = {};
+  const editable = parseColumns(editableColsRaw);
+  let missingFields: string[] = [];
+
+  editable.forEach((col) => {
+    if (col === "ID" || col === "Id") return;
+
+    const rawValue = newItemValues[col];
+    const cleanedValue =
+      typeof rawValue === "string" ? cleanText(rawValue) : rawValue;
+
+    // --- Active Column ---
+    if (col === "Active") {
+      payload[col] = rawValue === undefined ? true : cleanedValue;
+      return;
+    }
+
+    // --- Interval Column ---
+    if (col === "Interval") {
+      payload[col] = Array.isArray(rawValue)
+        ? JSON.stringify(rawValue)
+        : null;
+      return;
+    }
+
+    // --- WebURL Column (Multiline Text → stringify JSON) ---
+    if (col === "WebURL" && rawValue) {
+      const url = rawValue.WebURL || rawValue;
+      payload[col] = JSON.stringify({
+        WebURL: url,
+        Description: rawValue.Description || url,
+      });
+      return;
+    }
+
+    // --- Missing Fields ---
+    if (rawValue === undefined || rawValue === "") {
+      missingFields.push(col);
+      return;
+    }
+
+    // --- Array Values ---
+    if (Array.isArray(rawValue)) {
+      payload[col] = JSON.stringify(rawValue);
+      return;
+    }
+
+    payload[col] = cleanedValue;
+  });
+
+  // --- Missing field error ---
+  if (missingFields.length > 0) {
+    setError("Please fill required fields: " + missingFields.join(", "));
+    return;
+  }
+
+  // -------------------------------
+  //      DUPLICATE CHECK LOGIC
+  // -------------------------------
+  let duplicate = false;
+  let duplicateField = "";
+
+  if (data && data.length > 0) {
+    const newWebURLObj = JSON.parse(payload["WebURL"]); // "{...}" → object
+    const newURL = newWebURLObj.WebURL.toLowerCase();
+
+    if (
+      data.some((item: any) => {
+        if (!item.WebURL) return false;
+        try {
+          const oldObj = JSON.parse(item.WebURL);
+          return oldObj.WebURL?.toLowerCase() === newURL;
+        } catch {
+          return false;
+        }
+      })
+    ) {
+      duplicate = true;
+      duplicateField = "WebURL";
+    }
+  }
+
+  if (duplicate) {
+    setError("Duplicate value found for: " + duplicateField);
+    return;
+  }
+
+  // --- Insert Data ---
+  try {
+    setLoading(true);
+
+    await sp.web.lists.getByTitle(listName).items.add(payload);
+
+    await fetchListItems(
+      listName,
+      (listDetails &&
+        ((listDetails.meta && listDetails.meta.Columns) ||
+          listDetails.Columns)) ||
+        "Title"
+    );
+
+    setShowAdd(false);
+    setNewItemValues({});
+    setError(null);
+  } catch (err: any) {
+    console.error("Failed to add item", err);
+    setError(err?.message || String(err));
+  } finally {
+    setLoading(false);
+  }
+};*/
+
+const handleAddNew = async () => {
+  if (!listName) return;
+
+  const payload: Record<string, any> = {};
+  const editable = parseColumns(editableColsRaw);
+  let missingFields: string[] = [];
+
+  editable.forEach((col) => {
+    if (col === "ID" || col === "Id") return;
+
+    const rawValue = newItemValues[col];
+    const cleanedValue =
+      typeof rawValue === "string" ? cleanText(rawValue) : rawValue;
+
+    // --- Active Column ---
+    if (col === "Active") {
+      payload[col] = rawValue === undefined ? true : cleanedValue;
+      return;
+    }
+
+    // --- Interval Column ---
+    if (col === "Interval") {
+      payload[col] = Array.isArray(rawValue)
+        ? JSON.stringify(rawValue)
+        : null;
+      return;
+    }
+
+    // --- WebURL Column (multiline text → store JSON string) ---
+    if (col === "WebURL" && rawValue) {
+      const url = rawValue.WebURL || rawValue;
+
+      payload[col] = JSON.stringify({
+        WebURL: url,
+        Description: rawValue.Description || url,
+      });
+
+      return;
+    }
+
+    // --- Missing required fields ---
+    if (rawValue === undefined || rawValue === "") {
+      missingFields.push(col);
+      return;
+    }
+
+    // --- Arrays ---
+    if (Array.isArray(rawValue)) {
+      payload[col] = JSON.stringify(rawValue);
+      return;
+    }
+
+    payload[col] = cleanedValue;
+  });
+
+  // --- Missing field error ---
+  if (missingFields.length > 0) {
+    setError("Please fill required fields: " + missingFields.join(", "));
+    return;
+  }
+
+  // -------------------------------
+  //          DUPLICATE CHECK
+  // -------------------------------
+
+  let duplicate = false;
+  let duplicateField = "";
+
+  if (data && data.length > 0) {
+
+    // -----------------------
+    // 1️⃣ Duplicate WebsiteName
+    // -----------------------
+    if (payload["WebsiteName"]) {
+      const name = payload["WebsiteName"].toLowerCase();
+
+      if (
+        data.some(
+          (item: any) =>
+            item.WebsiteName?.toLowerCase() === name
+        )
+      ) {
+        duplicate = true;
+        duplicateField = "WebsiteName";
+      }
+    }
+
+    // -----------------------
+    // 2️⃣ Duplicate WebURL
+    // -----------------------
+    if (!duplicate && payload["WebURL"]) {
+      const newObj = JSON.parse(payload["WebURL"]);
+      const newURL = newObj.WebURL.toLowerCase();
+
+      const urlExists = data.some((item: any) => {
+        if (!item.WebURL) return false;
+
+        try {
+          const oldObj = JSON.parse(item.WebURL);
+          return oldObj.WebURL?.toLowerCase() === newURL;
+        } catch {
+          return false;
+        }
+      });
+
+      if (urlExists) {
+        duplicate = true;
+        duplicateField = "WebURL";
+      }
+    }
+  }
+
+  if (duplicate) {
+    setError("Duplicate value found for: " + duplicateField);
+    return;
+  }
+
+  // -----------------------------
+  //     INSERT ITEM IN SP
+  // -----------------------------
+  try {
+    setLoading(true);
+
+    await sp.web.lists.getByTitle(listName).items.add(payload);
+
+    await fetchListItems(
+      listName,
+      (listDetails &&
+        ((listDetails.meta && listDetails.meta.Columns) ||
+          listDetails.Columns)) ||
+        "Title"
+    );
+
+    setShowAdd(false);
+    setNewItemValues({});
+    setError(null);
+
+  } catch (err: any) {
+    console.error("Failed to add item", err);
+    setError(err?.message || String(err));
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   const FREQUENCY_OPTIONS = ["Day", "TwiceDay", "Week", "Month"];
   const WEEK_OPTIONS = [
@@ -1098,6 +1447,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
     setShowEdit(true);
   };
 
+/*
   const renderEditHyperlinkField = (key: string) => {
     if (!editItemValues) return null;
     const value = editItemValues[key];
@@ -1107,25 +1457,52 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
         <input
           className="ldg-form-input"
           type="text"
-          value={value?.Url || ""}
+          value={value?.WebURL || ""}
           disabled
         />
-        {/* <label className="ldg-form-label">{key} Description</label>
-        <input
-          className="ldg-form-input"
-          type="text"
-          value={value?.Description || ''}
-          onChange={(e) => {
-            const description = e.target.value;
-            setEditItemValues((prev) => ({
-              ...(prev || {}),
-              [key]: { ...((prev || {})[key] || {}), Description: description },
-            }));
-          }}
-        /> */}
+        
       </div>
     );
-  };
+  };*/
+
+  const renderEditHyperlinkField = (key: string) => {
+  if (!editItemValues) return null;
+
+  let rawValue = editItemValues[key];
+  let displayValue = "";
+
+  try {
+    // Case 1: Stored as JSON string
+    if (typeof rawValue === "string") {
+      const parsed = JSON.parse(rawValue);
+      displayValue = parsed.Url || parsed.Description || rawValue;
+    }
+    // Case 2: Already parsed object
+    else if (typeof rawValue === "object" && rawValue !== null) {
+      displayValue = rawValue.Url || rawValue.Description || "";
+    }
+    // Case 3: Plain string URL directly stored
+    else {
+      displayValue = rawValue || "";
+    }
+  } catch {
+    // If JSON.parse fails, treat it as plain string
+    displayValue = rawValue || "";
+  }
+
+  return (
+    <div key={key} className="ldg-form-group">
+      <label className="ldg-form-label">{key}</label>
+
+      <input
+        className="ldg-form-input"
+        type="text"
+        value={displayValue}
+        disabled
+      />
+    </div>
+  );
+};
 
   return (
     <div className="ldg-container">
@@ -1327,7 +1704,11 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
             </div>
             <div className="ldg-modal-body">
               {Object.keys(editItemValues).map((key) => {
-                if (key === "id" || key === "__raw") return null; // Hide 'id' and '__raw'
+                // Skip rendering the 'id' field or '__raw' field
+                if (key === "id" || key === "__raw") return null;
+
+                // Skip rendering the 'ID' field if the listName is 'Master - Website'
+                if (listName === "Master - Website" && key === "ID") return null;
 
                 if (key === "FrequencyType") {
                   return (
@@ -1377,7 +1758,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
                   );
                 }
 
-                if (key === "WebsiteURL") {
+                if (key === "WebURL") {
                   return renderEditHyperlinkField(key);
                 }
 
@@ -1395,7 +1776,7 @@ export const ListDataGrid: React.FC<IListDataGridProps> = ({
                           [key]: value,
                         }));
                       }}
-                      disabled={key === "WebsiteName" || key === "WebURL"} // Disable 'WebsiteName' and 'WebURL'
+                      disabled={key === "WebURL" || key === "WebsiteName"} // Disable 'WebURL' and 'WebURL'
                     />
                   </div>
                 );
