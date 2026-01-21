@@ -43,6 +43,9 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
   const partnershipSuperAdmin = "Jhpiego-Partnership-SuperAdmin";
   const fundingAdmin = "Jhpiego-Funding-Admin";
   const fundingSuperAdmin = "Jhpiego-Funding-SuperAdmin";
+  const admin = "Admin";
+  const superAdmin = "Super Admin";
+
 
   type NavItem = { label: string; value: string; meta?: any };
   type NavType = { typeName: string; items: NavItem[] };
@@ -362,7 +365,9 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
           has(partnershipSuperAdmin) ||
           has(partnershipAdmin) ||
           has(fundingSuperAdmin) ||
-          has(fundingAdmin);
+          has(fundingAdmin) ||
+          has(superAdmin) ||
+          has(admin);
 
         if (!hasAnyRole) {
           setVisibleNavData([]);
@@ -565,6 +570,20 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
             }
           }
 
+          if (has(superAdmin)) {
+            const app = findApp(navWithPartnership, "GSR Tracker");
+            if (app) {
+              expandedInitial[app.application] = true;
+              addUniqueApp(app);
+              if (!autoSelectedType && app.types.length > 0) {
+                autoSelectedType = {
+                  application: app.application,
+                  typeName: app.types[0].typeName,
+                };
+              }
+            }
+          }
+
           if (has(partnershipAdmin) && !has(partnershipSuperAdmin)) {
             const app = findApp(navWithPartnership, "Partnership");
             if (app) {
@@ -584,6 +603,23 @@ export function AdminPanel(props: IAdminPanelProps): React.ReactElement {
 
           if (has(fundingAdmin) && !has(fundingSuperAdmin)) {
             const app = findApp(navWithPartnership, "Funding");
+            if (app) {
+              expandedInitial[app.application] = true;
+              const types = filterTypes(app.types, "List");
+              if (types.length > 0) {
+                addUniqueApp({ application: app.application, types });
+                if (!autoSelectedType) {
+                  autoSelectedType = {
+                    application: app.application,
+                    typeName: types[0].typeName,
+                  };
+                }
+              }
+            }
+          }
+
+          if (has(admin) && !has(superAdmin)) {
+            const app = findApp(navWithPartnership, "GSR Tracker");
             if (app) {
               expandedInitial[app.application] = true;
               const types = filterTypes(app.types, "List");
